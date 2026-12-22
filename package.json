@@ -1,7 +1,7 @@
 {
   "name": "forgemap",
-  "version": "0.3.0",
-  "description": "A self-hosted contribution calendar combining GitHub and Codeberg activity in one native web component.",
+  "version": "0.4.0",
+  "description": "A self-hosted contribution calendar combining GitHub and Codeberg activity, as a web component and as SVG widgets.",
   "keywords": [
     "contributions",
     "calendar",
@@ -19,9 +19,12 @@
   "scripts": {
     "start": "node server.js",
     "collect": "node collect.js",
+    "render": "node render.js",
+    "gallery": "node scripts/gallery.js",
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:browser": "playwright test",
     "screenshots": "node scripts/screenshots.js",
+    "examples": "node scripts/examples.js",
     "lint": "biome check",
     "format": "biome check --write"
   },

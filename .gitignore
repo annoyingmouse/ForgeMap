@@ -1,5 +1,8 @@
 # Generated data
 public/activity.json*
+# Rendered widgets and the review gallery
+public/widgets/
+gallery/
 # Credentials (ForgeMap needs none)
 .env*
 .npmrc

@@ -28,7 +28,7 @@ function countsByDate(days, label) {
 }
 
 /**
- * @param {{label: string, colour: string}[]} accounts
+ * @param {{label: string, colour: string, colourSource?: string}[]} accounts
  * @param {{date: string, count: number}[][]} series One calendar per account, in the same order.
  * @param {number} now
  */
@@ -39,6 +39,7 @@ export function combine(accounts, series, now) {
     generatedAt: new Date(now).toISOString(),
     labels: accounts.map((account) => account.label),
     colours: accounts.map((account) => account.colour),
+    colourSources: accounts.map((account) => account.colourSource ?? "default"),
     days: dateWindow(now).map((date) => ({
       date,
       counts: calendars.map((calendar) => calendar.get(date) ?? 0),

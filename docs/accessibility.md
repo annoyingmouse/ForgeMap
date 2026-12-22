@@ -27,10 +27,18 @@ The squares keep their size because a year in one view depends on it. Whether th
 - `tests/browser/equivalence.spec.js`: in every view, including a changed diagonal pair, the field and a square give the same result; other controls are at least 24px.
 - `tests/browser/rendering.spec.js`: axe runs with every rule on. Axe cannot decide target size for the squares and reports them as needing review; only day squares may appear there. A further test adds small buttons elsewhere and confirms the audit reports them.
 
+## SVG widgets
+
+A widget is a still image. It has a `<title>` as its name and a `<desc>` summarising the view, totals, active days and dates. These are available when the SVG is opened directly or placed inline, but not normally through `<img>` or Markdown, so give alternative text there.
+
+Days are told apart by colour and, in diagonal widgets, position. There is no per-day text. Readers who need daily figures need the web component's table or the source sites. Unit tests check that text colours reach 4.5:1 against each theme's background and that neighbouring intensity levels differ; neither shows that the levels are distinguishable for every reader, and custom colours are not checked.
+
 ## Still to be checked by a person
 
 Status at 0.3.0: none of these has been done.
 
+- [ ] SVG widgets opened directly and inline with a screen reader, and as rendered on GitHub and Codeberg.
+- [ ] SVG themes with colour-vision deficiency simulation.
 - [ ] NVDA or JAWS with Firefox and Chrome: day names, the date field's announcement, view buttons, table.
 - [ ] VoiceOver on macOS Safari and iOS, and TalkBack on Android.
 - [ ] The date field on real touch devices and in real Safari: can every day be chosen, and is the system date picker itself usable?

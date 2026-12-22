@@ -1,14 +1,14 @@
-# ForgeMap 0.3.0
+# ForgeMap 0.4.0
 
-One contribution calendar for your work on several Git forges. ForgeMap collects public activity from GitHub and Codeberg into a JSON file, and a native web component draws it on a static website.
+One contribution calendar for your work on several Git forges. ForgeMap collects public activity from GitHub and Codeberg into a JSON file, which is shown in two ways: a native web component for websites, and standalone SVG widgets for READMEs and other Markdown.
 
 - No runtime dependencies, framework or build step.
 - No sign-in, API key or access token.
 - No server or database once the data has been collected.
 
-![Diagonal view: each day is split between two accounts](docs/screenshots/diagonal.png)
+![ForgeMap widget: two accounts split diagonally, radical theme](docs/widgets/diagonal-radical.svg)
 
-The pictures show simulated data.
+The pictures on this page show simulated data.
 
 ## Quick start
 
@@ -31,8 +31,8 @@ The demonstration page always shows sample data. To show yours, remove the `demo
 ```json
 {
   "accounts": [
-    { "type": "github", "username": "your-name", "label": "GitHub", "colour": "#128345" },
-    { "type": "codeberg", "username": "your-other-name", "label": "Codeberg", "colour": "#285ed2" }
+    { "type": "github", "username": "your-name", "label": "GitHub" },
+    { "type": "codeberg", "username": "your-other-name", "label": "Codeberg" }
   ]
 }
 ```
@@ -42,7 +42,7 @@ The demonstration page always shows sample data. To show yours, remove the `demo
 | `type` | yes | `github` or `codeberg` |
 | `username` | yes | The public username on that forge |
 | `label` | no | Public name; defaults to `type / username`. Each must be different |
-| `colour` | no | Six-digit hexadecimal. Without one, a built-in palette of five colours repeats |
+| `colour` | no | Six-digit hexadecimal. Without one, the web component uses a built-in palette of five colours and widgets use their theme's |
 
 Accounts appear in the order you list them. You can have several from one forge, but not the same one twice:
 
@@ -92,7 +92,9 @@ The calculations (validation, layout, shading and totals) are in `forge-map-core
 
 Days are shaded in bands: none, 1–2, 3–5, 6–10, and 11 or more.
 
-![Combined view](docs/screenshots/combined.png)
+![Diagonal view of the web component](docs/screenshots/diagonal.png)
+
+![Combined view of the web component](docs/screenshots/combined.png)
 
 <img src="docs/screenshots/mobile.png" alt="The calendar on a narrow screen, scrolled to the latest weeks" width="320">
 
@@ -110,6 +112,125 @@ Every day has an accessible name with its date and counts. The same information 
 Day squares are smaller than the 24px target size in WCAG 2.2 (SC 2.5.8). The **Show a day** field is offered as the equivalent control.
 
 Automated checks run in Chromium, Firefox and WebKit, but they do not establish WCAG conformance, and no screen reader has been used to test ForgeMap. See [docs/accessibility.md](docs/accessibility.md) for the reasoning and the checks still to be done by hand.
+
+## SVG widgets
+
+A widget is a single SVG file. It contains no scripts and loads nothing, so it works wherever an image does.
+
+```bash
+npm run collect                                        # fetch your data
+npm run render                                         # public/widgets/combined-forgemap.svg
+npm run render -- --type diagonal --theme radical
+npm run render -- --type individual --account 0 --theme dark
+npm run render -- --all                                # every type in every theme
+npm start                                              # then open /widgets/diagonal-radical.svg
+```
+
+Rendering needs no network and no `npm install`. To try it without collecting, add `--demo`: sample widgets go to `public/widgets/demo/`. Sample data is never used unless you ask for it.
+
+### Types
+
+| Type | Shows |
+| --- | --- |
+| `combined` | Every account together. A day with more than one active account has its own colour |
+| `individual` | One account, chosen with `--account` |
+| `diagonal` | Two accounts: the first in the upper-left triangle of each day, the second in the lower right |
+
+Choose an account by number, from 0 in configuration order, or by label: `--account Codeberg`. With three or more accounts, `--pair 0,2` or `--pair GitHub,Work` picks the two for a diagonal widget. A label that could mean two accounts is refused.
+
+![Combined widget, forgemap theme](docs/widgets/combined-forgemap.svg)
+
+### Themes
+
+`forgemap` (default), `light`, `dark`, `radical`, `dracula`, `nord` and `gruvbox`. The `radical` background, heading, text and border colours follow the theme of that name in github-readme-stats, so the two can sit side by side.
+
+![Individual widget, dark theme](docs/widgets/individual-0-dark.svg)
+
+![Combined widget, light theme](docs/widgets/combined-light.svg)
+
+### Options
+
+| Command line | `renderWidget` option | Meaning |
+| --- | --- | --- |
+| `--type` | `type` | `combined`, `individual` or `diagonal` |
+| `--theme` | `theme` | A theme name |
+| `--account` | `account` | Account for `individual` |
+| `--pair a,b` | `pair: [a, b]` | Accounts for `diagonal` |
+| `--title` | `title` | Heading, up to 100 characters |
+| `--no-title` | `showTitle: false` | Hide the heading |
+| `--no-border` | `showBorder: false` | Hide the border |
+| `--no-legend` | `showLegend: false` | Hide the colour keys and intensity scale |
+| `--no-totals` | `showTotals: false` | Hide the account totals |
+| `--background`, `--border` | `background`, `border` | Six-digit hexadecimal colours |
+| `--colour "GitHub=#ff8800"` | `accountColours: { GitHub: "#ff8800" }` | Colour for one account; repeatable |
+| `--radius` | `radius` | Corner radius, 0 to 24 |
+
+The command also takes `--input`, `--out` (folder) and `--output` (one exact file). The total contributions, active days and dates are always shown.
+
+### Which colour an account gets
+
+The first of these that applies:
+
+1. A colour given when rendering (`--colour` or `accountColours`).
+2. The account's `colour` in `forgemap.config.json`, even if it matches a default.
+3. The theme's palette, which repeats if there are more accounts than colours.
+
+The web component has no themes. It uses the configured colour, or else ForgeMap's built-in palette.
+
+`activity.json` records which colours you configured, in `colourSources`. Run `npm run collect` again after changing a colour. Data collected before 0.4.0 has no such record, so there a colour matching the built-in default for its position (`#128345` first, `#285ed2` second, then `#9842ba`, `#c15710`, `#a12855`) is treated as a default. A colour chosen for a light background may be hard to see on a dark one.
+
+### Replacing widgets
+
+`npm run render` draws every widget before it writes any, then replaces them one at a time. If a file cannot be written or renamed, the files already replaced are restored from temporary copies. A destination that is not an ordinary file, such as a folder or a link, is refused before anything changes. If restoring also fails, the message lists the affected files and where their previous versions are kept.
+
+A batch is not atomic. If the process is killed or the machine stops part way, you can be left with some new and some old widgets, plus files ending in `.tmp` or `.bak`. Run the command again, then delete those files.
+
+### Put a widget in a README
+
+Generate the file, then commit it yourself to the repository that holds the README, for example your profile repository. ForgeMap does not publish anything.
+
+```markdown
+![My contributions on GitHub and Codeberg over the past year](widgets/diagonal-radical.svg)
+```
+
+To follow the reader's light or dark setting on GitHub:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="widgets/diagonal-dark.svg">
+  <img src="widgets/diagonal-light.svg" alt="My contributions on GitHub and Codeberg over the past year">
+</picture>
+```
+
+On a website, copy the file and use an ordinary image. Any static host will do:
+
+```html
+<img src="/widgets/diagonal-radical.svg" alt="Contribution calendar for the past year" style="max-width:100%;height:auto">
+```
+
+Write alternative text that says what matters. Each SVG has its own title and summary, but an image in Markdown or HTML is normally announced by its `alt` text only, and hosting sites may not expose anything inside the file.
+
+A widget is a snapshot: render and copy it again to update it.
+
+### From code
+
+```js
+import { renderWidget } from "./renderers/calendar.js"
+
+const svg = renderWidget(activity, { type: "diagonal", theme: "radical" })
+```
+
+`renderWidget` takes the contents of `activity.json` and returns a string. It reads and writes nothing. It needs `renderers/` and `public/forge-map-core.js`. A request it cannot honour throws `OptionError`, from `renderers/options.js`.
+
+### Limitations of the widgets
+
+- They are about 810 units wide. In a narrow column, such as a phone, the text becomes very small: at 360px the labels are under 5px high. Hiding parts does not change the width.
+- There are no per-day details: no tooltips, focus or table. The title and summary give totals only.
+- Text uses the viewer's system fonts, so it differs a little between machines. Long labels are shortened with an ellipsis; widths are estimated, not measured.
+- At most 20 accounts and 371 days.
+- Month names come from the Node.js version that renders, so output is identical only for the same input and version.
+- The widgets have been tested in Playwright's Chromium, Firefox and WebKit, not in Safari itself, and not yet on GitHub, Codeberg or other Markdown hosts. No screen reader testing has been carried out.
+- Replacing a set of widgets is not atomic. Recovery from failures has been tested on Windows with a blocked destination, a link and simulated rename errors, not with a full disk or a locked file.
 
 ## Collecting on a schedule
 
@@ -147,7 +268,7 @@ A failed run exits with an error and leaves the previous file as it was.
 
 ## Privacy
 
-`activity.json` is public once you publish it. It holds your labels, colours, daily counts and the collection time: no usernames (unless a default label includes one), repository names or commit details. Daily counts can still show when you tend to work. Collection is anonymous, but the forges see the address it comes from. Visitors to your page contact only your site.
+`activity.json` and any widget are public once you publish them. A widget shows labels, daily shading, totals and the dates covered. It holds your labels, colours, daily counts and the collection time: no usernames (unless a default label includes one), repository names or commit details. Daily counts can still show when you tend to work. Collection is anonymous, but the forges see the address it comes from. Visitors to your page contact only your site.
 
 ## Troubleshooting
 
@@ -159,6 +280,8 @@ A failed run exits with an error and leaves the previous file as it was.
 | `Unrecognised GitHub count` or `No public GitHub calendar found` | GitHub's page has probably changed |
 | `Activity unavailable.` | The `src` address; open it in the browser |
 | `The activity data is not valid.` | The file is damaged or was edited by hand |
+| `No activity data at …` when rendering | Run `npm run collect`, or use `--demo` |
+| `Choose an account` | An individual widget needs `--account` |
 
 Opening `index.html` straight from disk does not work, because browsers block module scripts there. Use `npm start`.
 
@@ -172,6 +295,7 @@ npm run test:browser  # browser and accessibility tests in all three; offline
 npm run lint
 npm run format
 npm run screenshots
+npm run gallery       # every widget variation in gallery/index.html
 ```
 
 On Linux, use `npx playwright install --with-deps chromium firefox webkit` to add the system libraries too. To test one engine, run `npm run test:browser -- --project=firefox`.

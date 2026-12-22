@@ -32,21 +32,32 @@ export const plural = (n, word) => `${formatNumber(n)} ${word}${n === 1 ? "" : "
 
 /**
  * Checks activity JSON, current or older, and returns it in one shape.
- * @returns {{labels: string[], colours: string[], generatedAt?: string,
+ * @returns {{labels: string[], colours: string[], colourSources?: ("default" | "configured")[],
+ *   generatedAt?: string,
  *   days: {date: string, counts: number[]}[]}}
  */
 export function parseActivity(data) {
   const fail = () => {
     throw Error("Invalid activity data")
   }
-  const { days, generatedAt, labels = LEGACY_LABELS, colours } = data ?? {}
+  const { days, generatedAt, labels = LEGACY_LABELS, colours, colourSources } = data ?? {}
   if (!Array.isArray(labels) || !labels.length) fail()
   if (!labels.every((label) => typeof label === "string" && label)) fail()
   if (colours !== undefined) {
     if (!Array.isArray(colours) || colours.length !== labels.length) fail()
     if (!colours.every((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c))) fail()
   }
-  if (generatedAt !== undefined && Number.isNaN(Date.parse(generatedAt))) fail()
+  // Optional: whether each colour was configured or assigned automatically.
+  if (colourSources !== undefined) {
+    if (!colours || !Array.isArray(colourSources) || colourSources.length !== labels.length) fail()
+    // Array.from visits holes, which every would skip.
+    const known = (source) => source === "default" || source === "configured"
+    if (!Array.from(colourSources).every(known)) fail()
+  }
+  // Date.parse would convert numbers and lists to text, so check the type first.
+  if (generatedAt !== undefined) {
+    if (typeof generatedAt !== "string" || Number.isNaN(Date.parse(generatedAt))) fail()
+  }
   if (!Array.isArray(days) || !days.length || days.length > 1000) fail()
 
   let previous
@@ -62,6 +73,7 @@ export function parseActivity(data) {
   return {
     labels,
     colours: colours ?? labels.map((_, i) => PALETTE[i % PALETTE.length]),
+    colourSources,
     generatedAt,
     days: rows,
   }
@@ -108,39 +120,51 @@ export function choosePair(pair, side, next) {
 
 export const level = (n) => LEVELS.findLastIndex(({ min }) => n >= min)
 
+/**
+ * Colours a day is painted with. The defaults are the web component's; a renderer
+ * with a dark background mixes towards its own `base` instead of white.
+ * @typedef {{neutral?: string, multiple?: string, base?: string, mixes?: number[]}} Scheme
+ */
+
+const channelsOf = (colour) => [1, 3, 5].map((i) => Number.parseInt(colour.slice(i, i + 2), 16))
+const mixAt = (atLevel, { mixes }) => (mixes ? mixes[atLevel] : LEVELS[atLevel].mix)
+
 /** The colour, as hexadecimal, for a count at this level. */
-export function shade(colour, atLevel) {
-  if (!atLevel) return NEUTRAL
-  const share = LEVELS[atLevel].mix / 100
-  const channels = [1, 3, 5].map((i) => {
-    const value = Number.parseInt(colour.slice(i, i + 2), 16)
-    return Math.round(value * share + 255 * (1 - share))
-  })
+export function shade(colour, atLevel, scheme = {}) {
+  const { neutral = NEUTRAL, base = "#ffffff" } = scheme
+  if (!atLevel) return neutral
+  const share = mixAt(atLevel, scheme) / 100
+  const under = channelsOf(base)
+  const channels = channelsOf(colour).map((value, i) =>
+    Math.round(value * share + under[i] * (1 - share)),
+  )
   return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`
 }
 
-const shading = (colour, count) => {
+const shading = (colour, count, scheme) => {
   const atLevel = level(count)
-  return { level: atLevel, mix: LEVELS[atLevel].mix, fill: shade(colour, atLevel) }
+  return { level: atLevel, mix: mixAt(atLevel, scheme), fill: shade(colour, atLevel, scheme) }
 }
 
 /**
  * How to fill one day. `upper` is the whole square unless `lower` is present,
  * when they are the two triangles of a split square.
+ * @param {Scheme} [scheme]
  */
-export function dayShades(counts, colours, selected, split) {
+export function dayShades(counts, colours, selected, split, scheme = {}) {
   const total = selected.reduce((sum, i) => sum + counts[i], 0)
   if (split) {
     const [first, second] = selected
     // An entirely inactive day stays one neutral square, with no seam.
     return {
-      upper: shading(colours[first], counts[first]),
-      lower: total ? shading(colours[second], counts[second]) : undefined,
+      upper: shading(colours[first], counts[first], scheme),
+      lower: total ? shading(colours[second], counts[second], scheme) : undefined,
     }
   }
   const used = selected.filter((i) => counts[i])
-  const colour = used.length > 1 ? MULTIPLE : colours[used[0] ?? selected[0]]
-  return { upper: shading(colour, total) }
+  const multiple = scheme.multiple ?? MULTIPLE
+  const colour = used.length > 1 ? multiple : colours[used[0] ?? selected[0]]
+  return { upper: shading(colour, total, scheme) }
 }
 
 /** Totals for the accounts in view, and for every account on its own. */

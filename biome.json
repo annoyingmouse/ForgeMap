@@ -7,6 +7,8 @@
       "!**/public/activity.json",
       "!**/package-lock.json",
       "!**/test-results",
+      "!gallery",
+      "!public/widgets",
       "!**/playwright-report",
       "!.idea"
     ]

@@ -14,7 +14,9 @@ npm run test:browser
 
 Tests must not use the network. Use British English in documentation and on screen.
 
-For visual changes, look at the result as well: the tests cannot tell whether it looks right.
+For visual changes, look at the result as well: the tests cannot tell whether it looks right. For widgets, run `npm run gallery` and open `gallery/index.html`. Do not commit anything generated from real activity.
+
+If you change how widgets look, regenerate the examples in `docs/widgets/`; a test compares them with the renderer.
 
 ## Adding a forge
 

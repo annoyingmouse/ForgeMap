@@ -5,6 +5,8 @@ import { join } from "node:path"
 import test from "node:test"
 import { collect } from "../../collect.js"
 import { combine, dateWindow } from "../../merge.js"
+import { renderWidget } from "../../renderers/calendar.js"
+import { THEMES } from "../../renderers/themes.js"
 
 const now = Date.parse("2026-12-22T08:00:00Z")
 const githubPage = dateWindow(now)
@@ -41,6 +43,7 @@ test("writes combined data, requesting each account anonymously", async (t) => {
   assert.deepEqual(data.days.at(-1), { date: "2026-12-22", counts: [1, 5] })
   assert.deepEqual(data.labels, ["GitHub", "Codeberg"])
   assert.deepEqual(data.colours, ["#128345", "#285ed2"])
+  assert.deepEqual(data.colourSources, ["default", "default"])
   assert.deepEqual(
     calls.map(([url]) => url),
     ["https://github.com/users/one/contributions", "https://codeberg.org/api/v1/users/two/heatmap"],
@@ -168,3 +171,21 @@ for (const [name, spoil] of [
     assert.deepEqual((await readdir(options.folder)).sort(), ["activity.json", "config.json"])
   })
 }
+
+test("carries configured colours and their provenance through to a widget", async (t) => {
+  const colour = "#128345" // The default for this position, chosen on purpose.
+  const options = await project(t, {
+    accounts: [
+      { type: "github", username: "one", label: "A", colour },
+      { type: "codeberg", username: "two", label: "B" },
+    ],
+  })
+  await collect({ ...options, fetch: working })
+  const data = JSON.parse(await readFile(options.outputPath, "utf8"))
+  assert.deepEqual(data.colourSources, ["configured", "default"])
+  const svg = renderWidget(data, { type: "diagonal", theme: "radical" })
+  assert.ok(svg.includes(colour))
+  assert.ok(svg.includes(THEMES.radical.palette[1]))
+  // The same colour is radical's heading, so look only at the day gradients.
+  assert.ok(!svg.includes(`stop-color="${THEMES.radical.palette[0]}"`))
+})

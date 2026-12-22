@@ -16,7 +16,8 @@ function listAccounts(config) {
 /**
  * @param {unknown} config
  * @param {string[]} providerNames
- * @returns {{type: string, username: string, label: string, colour: string}[]}
+ * @returns {{type: string, username: string, label: string, colour: string,
+ *   colourSource: "default" | "configured"}[]}
  */
 export function resolveAccounts(config, providerNames) {
   const accounts = listAccounts(config)
@@ -45,6 +46,12 @@ export function resolveAccounts(config, providerNames) {
     if (colour !== undefined && (typeof colour !== "string" || !/^#[0-9a-f]{6}$/i.test(colour))) {
       throw Error(`Invalid colour for ${resolvedLabel}: use six hexadecimal digits, like #128345`)
     }
-    return { type, username, label: resolvedLabel, colour: colour ?? PALETTE[i % PALETTE.length] }
+    return {
+      type,
+      username,
+      label: resolvedLabel,
+      colour: colour ?? PALETTE[i % PALETTE.length],
+      colourSource: colour === undefined ? "default" : "configured",
+    }
   })
 }

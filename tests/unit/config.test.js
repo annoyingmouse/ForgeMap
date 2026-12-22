@@ -8,8 +8,20 @@ const account = (username, extra) => ({ type: "github", username, ...extra })
 
 test("shorthand, with different usernames", () => {
   assert.deepEqual(resolve({ github: "one", codeberg: "two" }), [
-    { type: "github", username: "one", label: "GitHub", colour: PALETTE[0] },
-    { type: "codeberg", username: "two", label: "Codeberg", colour: PALETTE[1] },
+    {
+      type: "github",
+      username: "one",
+      label: "GitHub",
+      colour: PALETTE[0],
+      colourSource: "default",
+    },
+    {
+      type: "codeberg",
+      username: "two",
+      label: "Codeberg",
+      colour: PALETTE[1],
+      colourSource: "default",
+    },
   ])
 })
 
@@ -68,3 +80,11 @@ for (const [name, colour] of [
     assert.throws(() => resolve({ accounts: [account("a", { colour })] }), /Invalid colour/)
   })
 }
+
+test("records whether each colour was configured, even when it matches the default", () => {
+  const accounts = resolve({ accounts: [account("a", { colour: PALETTE[0] }), account("b")] })
+  assert.deepEqual(
+    accounts.map((a) => a.colourSource),
+    ["configured", "default"],
+  )
+})

@@ -107,3 +107,43 @@ for (const [name, data] of [
 ]) {
   test(`rejects ${name}`, () => assert.throws(() => parseActivity(data), /Invalid activity/))
 }
+
+test("shades towards another base without changing the defaults", () => {
+  assert.equal(shade("#ff0000", 1, {}), shade("#ff0000", 1))
+  const scheme = { base: "#000000", neutral: "#111111", mixes: [0, 50, 60, 70, 100] }
+  assert.equal(shade("#ff0000", 0, scheme), "#111111")
+  assert.equal(shade("#ff0000", 1, scheme), "#800000")
+  assert.equal(dayShades([1, 1], colours, [0, 1], false, { multiple: "#abcdef" }).upper.mix, 35)
+  assert.equal(dayShades([1, 1], colours, [0, 1], false, scheme).upper.mix, 50)
+})
+
+const withTimestamp = (generatedAt) => ({
+  generatedAt,
+  labels: ["A"],
+  days: [{ date: "2026-12-22", counts: [1] }],
+})
+
+test("accepts a timestamp as text, or none", () => {
+  for (const value of ["2026-12-22T10:24:22.811Z", "2026-12-22T11:24:22+01:00", "2026-12-22"]) {
+    assert.equal(parseActivity(withTimestamp(value)).generatedAt, value)
+  }
+  assert.equal(parseActivity(withTimestamp(undefined)).generatedAt, undefined)
+})
+
+for (const [name, value] of [
+  ["null", null],
+  ["a number", 2026],
+  ["zero", 0],
+  ["a boolean", true],
+  ["a list holding a timestamp", ["2026-12-22T10:24:22Z"]],
+  ["an object that converts to a timestamp", { toString: () => "2026-12-22T10:24:22Z" }],
+  ["a String object", new String("2026-12-22T10:24:22Z")],
+  ["a Date", new Date(0)],
+  ["a plain object", {}],
+  ["empty text", ""],
+  ["text that is not a time", "yesterday"],
+]) {
+  test(`rejects ${name} as generatedAt`, () => {
+    assert.throws(() => parseActivity(withTimestamp(value)), /Invalid activity data/)
+  })
+}
