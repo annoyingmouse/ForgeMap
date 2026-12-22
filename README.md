@@ -1,4 +1,7 @@
-# ForgeMap 0.4.0
+# ForgeMap 0.5.0
+
+[![Tests](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml)
+[![Collect activity](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml)
 
 One contribution calendar for your work on several Git forges. ForgeMap collects public activity from GitHub and Codeberg into a JSON file, which is shown in two ways: a native web component for websites, and standalone SVG widgets for READMEs and other Markdown.
 
@@ -122,13 +125,14 @@ npm run collect                                        # fetch your data
 npm run render                                         # public/widgets/combined-forgemap.svg
 npm run render -- --type diagonal --theme radical
 npm run render -- --type individual --account 0 --theme dark
-npm run render -- --all                                # every type in every theme
+npm run render -- --type stats --theme radical          # a statistics card
+npm run render -- --all                                # calendars and cards in every theme
 npm start                                              # then open /widgets/diagonal-radical.svg
 ```
 
 Rendering needs no network and no `npm install`. To try it without collecting, add `--demo`: sample widgets go to `public/widgets/demo/`. Sample data is never used unless you ask for it.
 
-### Types
+### Calendar types
 
 | Type | Shows |
 | --- | --- |
@@ -139,6 +143,12 @@ Rendering needs no network and no `npm install`. To try it without collecting, a
 Choose an account by number, from 0 in configuration order, or by label: `--account Codeberg`. With three or more accounts, `--pair 0,2` or `--pair GitHub,Work` picks the two for a diagonal widget. A label that could mean two accounts is refused.
 
 ![Combined widget, forgemap theme](docs/widgets/combined-forgemap.svg)
+
+### Statistical cards
+
+Seven further types summarise the same data: `stats`, `streak`, `comparison`, `distribution`, `weekdays`, `monthly` and `overlap`. See [docs/statistics.md](docs/statistics.md) for pictures, definitions and options.
+
+![Activity overlap card: days active on one account, both or neither](docs/widgets/overlap-radical.svg)
 
 ### Themes
 
@@ -152,20 +162,21 @@ Choose an account by number, from 0 in configuration order, or by label: `--acco
 
 | Command line | `renderWidget` option | Meaning |
 | --- | --- | --- |
-| `--type` | `type` | `combined`, `individual` or `diagonal` |
+| `--type` | `type` | A calendar or card type |
 | `--theme` | `theme` | A theme name |
-| `--account` | `account` | Account for `individual` |
-| `--pair a,b` | `pair: [a, b]` | Accounts for `diagonal` |
+| `--account` | `account` | One account: `individual`, `stats`, `streak`, `weekdays`, `monthly` |
+| `--pair a,b` | `pair: [a, b]` | Accounts for `diagonal` or `overlap` |
+| `--accounts a,b` | `accounts: [a, b]` | Accounts for `comparison` or `distribution` |
 | `--title` | `title` | Heading, up to 100 characters |
 | `--no-title` | `showTitle: false` | Hide the heading |
 | `--no-border` | `showBorder: false` | Hide the border |
-| `--no-legend` | `showLegend: false` | Hide the colour keys and intensity scale |
-| `--no-totals` | `showTotals: false` | Hide the account totals |
+| `--no-legend` | `showLegend: false` | Hide the colour keys and intensity scale (calendars) |
+| `--no-totals` | `showTotals: false` | Hide the account totals (calendars) |
 | `--background`, `--border` | `background`, `border` | Six-digit hexadecimal colours |
 | `--colour "GitHub=#ff8800"` | `accountColours: { GitHub: "#ff8800" }` | Colour for one account; repeatable |
 | `--radius` | `radius` | Corner radius, 0 to 24 |
 
-The command also takes `--input`, `--out` (folder) and `--output` (one exact file). The total contributions, active days and dates are always shown.
+The command also takes `--input`, `--out` (folder) and `--output` (one exact file). A calendar always shows its total contributions, active days and dates.
 
 ### Which colour an account gets
 
@@ -224,13 +235,16 @@ const svg = renderWidget(activity, { type: "diagonal", theme: "radical" })
 
 ### Limitations of the widgets
 
-- They are about 810 units wide. In a narrow column, such as a phone, the text becomes very small: at 360px the labels are under 5px high. Hiding parts does not change the width.
+- Calendars are about 810 units wide. In a narrow column, such as a phone, the text becomes very small: at 360px the labels are under 5px high. Hiding parts does not change the width. Cards are 400 wide, so their text is about 9.5px or more at 320px.
+- Themes have five account colours, so they repeat from the sixth account. In cards' stacked and divided bars, repeated colours can only be told apart by order.
+- Weekday and monthly bars show each account's part by colour; the figure beside a bar is the combined total. The per-account figures are in the SVG's description only.
 - There are no per-day details: no tooltips, focus or table. The title and summary give totals only.
 - Text uses the viewer's system fonts, so it differs a little between machines. Long labels are shortened with an ellipsis; widths are estimated, not measured.
 - At most 20 accounts and 371 days.
+- The counts in a dataset must add up to no more than 9,007,199,254,740,991, the largest whole number JavaScript holds exactly. Larger data is rejected as invalid.
 - Month names come from the Node.js version that renders, so output is identical only for the same input and version.
 - The widgets have been tested in Playwright's Chromium, Firefox and WebKit, not in Safari itself, and not yet on GitHub, Codeberg or other Markdown hosts. No screen reader testing has been carried out.
-- Replacing a set of widgets is not atomic. Recovery from failures has been tested on Windows with a blocked destination, a link and simulated rename errors, not with a full disk or a locked file.
+- Replacing a set of widgets is not atomic. Recovery from failures has been tested on Windows with a blocked destination, a link and simulated rename errors, not with a full disk or a locked file. The independent review of 0.4.0 also tested rollback on Linux.
 
 ## Collecting on a schedule
 
@@ -295,7 +309,7 @@ npm run test:browser  # browser and accessibility tests in all three; offline
 npm run lint
 npm run format
 npm run screenshots
-npm run gallery       # every widget variation in gallery/index.html
+npm run gallery       # widget variations and profile layouts in gallery/
 ```
 
 On Linux, use `npx playwright install --with-deps chromium firefox webkit` to add the system libraries too. To test one engine, run `npm run test:browser -- --project=firefox`.

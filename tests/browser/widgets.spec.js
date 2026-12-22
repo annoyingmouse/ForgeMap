@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { sampleActivity } from "../../public/forge-map-core.js"
 import { renderWidget } from "../../renderers/calendar.js"
-import { TYPES } from "../../renderers/options.js"
+import { CALENDAR_TYPES } from "../../renderers/options.js"
 import { THEMES } from "../../renderers/themes.js"
 import { days as drawnDays, textContent } from "../helpers/svg.js"
 import { activity, expect, mount, serveData, test } from "./fixtures.js"
@@ -44,7 +44,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 1
 const near = (pixel, hex, tolerance = 4) =>
   rgb(hex).every((value, i) => Math.abs(pixel[i] - value) <= tolerance)
 
-for (const type of TYPES) {
+for (const type of CALENDAR_TYPES) {
   test(`loads as an ordinary image in every theme: ${type}`, async ({ page }) => {
     await page.goto("/blank")
     for (const theme of Object.keys(THEMES)) {

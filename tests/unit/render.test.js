@@ -11,7 +11,7 @@ import {
   summarise,
 } from "../../public/forge-map-core.js"
 import { GEOMETRY, renderWidget } from "../../renderers/calendar.js"
-import { OptionError, TYPES } from "../../renderers/options.js"
+import { CALENDAR_TYPES, OptionError } from "../../renderers/options.js"
 import { fit, textWidth } from "../../renderers/svg.js"
 import { THEMES } from "../../renderers/themes.js"
 import { assertWellFormed, days, textContent } from "../helpers/svg.js"
@@ -34,7 +34,7 @@ function flat(counts, { end = "2026-12-22", length = 365, ...extra } = {}) {
 const fills = (svg, count) => days(svg, count).map((s) => s.fill)
 
 for (const theme of Object.keys(THEMES)) {
-  for (const type of TYPES) {
+  for (const type of CALENDAR_TYPES) {
     test(`a well-formed, self-contained document: ${type}, ${theme}`, () => {
       const options = { type, theme, ...(type === "individual" && { account: 1 }) }
       const svg = renderWidget(two, options)
@@ -170,7 +170,7 @@ test("refuses an identifier that could mean two accounts", () => {
 })
 
 for (const [name, options, data = three] of [
-  ["an unknown type", { type: "streak" }],
+  ["an unknown type", { type: "heatmap" }],
   ["an unknown theme", { theme: "solarised" }],
   ["an inherited theme name", { theme: "toString" }],
   ["an unknown option", { width: 400 }],

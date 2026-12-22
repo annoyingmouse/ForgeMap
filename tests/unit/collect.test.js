@@ -189,3 +189,9 @@ test("carries configured colours and their provenance through to a widget", asyn
   // The same colour is radical's heading, so look only at the day gradients.
   assert.ok(!svg.includes(`stop-color="${THEMES.radical.palette[0]}"`))
 })
+
+test("a total too large to add up exactly keeps the last valid data", async (t) => {
+  const blocks = [{ timestamp: now / 1000, contributions: Number.MAX_SAFE_INTEGER }]
+  // GitHub's page adds one a day, which takes the total past the safe range.
+  await keepsValidData(t, codebergReturns(JSON.stringify(blocks)), /Invalid activity data/)
+})

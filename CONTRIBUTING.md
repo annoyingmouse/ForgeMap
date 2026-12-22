@@ -16,7 +16,7 @@ Tests must not use the network. Use British English in documentation and on scre
 
 For visual changes, look at the result as well: the tests cannot tell whether it looks right. For widgets, run `npm run gallery` and open `gallery/index.html`. Do not commit anything generated from real activity.
 
-If you change how widgets look, regenerate the examples in `docs/widgets/`; a test compares them with the renderer.
+If you change how widgets look, regenerate the examples in `docs/widgets/`; a test compares them with the renderer. Put new figures in `renderers/statistics.js`, with a definition in `docs/statistics.md` and an expected value worked out by hand.
 
 ## Adding a forge
 

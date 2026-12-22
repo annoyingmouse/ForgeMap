@@ -61,6 +61,9 @@ export function parseActivity(data) {
   if (!Array.isArray(days) || !days.length || days.length > 1000) fail()
 
   let previous
+  // Counts are never negative, so if the grand total is exact, so is every sum of
+  // some of them: an account's, a day's, a month's and so on.
+  let total = 0
   const rows = days.map((day) => {
     const { date, github, codeberg, counts = [github, codeberg] } = day ?? {}
     if (!isDate(date)) fail()
@@ -68,6 +71,11 @@ export function parseActivity(data) {
     if (previous !== undefined && Date.parse(date) - previous !== DAY) fail()
     previous = Date.parse(date)
     if (!Array.isArray(counts) || counts.length !== labels.length || !counts.every(isCount)) fail()
+    for (const count of counts) {
+      total += count
+      // Once past the safe range a sum cannot round back into it.
+      if (!Number.isSafeInteger(total)) fail()
+    }
     return { date, counts }
   })
   return {

@@ -58,3 +58,19 @@ export function hash(text) {
   }
   return value.toString(36)
 }
+
+/** Places items left to right, starting a new row when one would not fit. */
+export function flow(items, width, gap = 16) {
+  let x = 0
+  let row = 0
+  const placed = items.map((item) => {
+    if (x && x + item.width > width) {
+      x = 0
+      row++
+    }
+    const place = { ...item, x, row }
+    x += item.width + gap
+    return place
+  })
+  return { placed, rows: items.length ? row + 1 : 0, end: x ? x - gap : 0 }
+}

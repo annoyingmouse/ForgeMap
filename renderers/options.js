@@ -2,7 +2,31 @@
 import { PALETTE, selectAccounts } from "../public/forge-map-core.js"
 import { THEMES } from "./themes.js"
 
-export const TYPES = ["combined", "individual", "diagonal"]
+export const CALENDAR_TYPES = ["combined", "individual", "diagonal"]
+export const CARD_TYPES = [
+  "stats",
+  "streak",
+  "comparison",
+  "distribution",
+  "weekdays",
+  "monthly",
+  "overlap",
+]
+export const TYPES = [...CALENDAR_TYPES, ...CARD_TYPES]
+/** Types that can show one account, two chosen accounts, or a chosen list. */
+export const ACCOUNT_TYPES = ["individual", "stats", "streak", "weekdays", "monthly"]
+export const PAIR_TYPES = ["diagonal", "overlap"]
+export const LIST_TYPES = ["comparison", "distribution"]
+
+const TITLES = {
+  stats: "Contribution statistics",
+  streak: "Contribution streaks",
+  comparison: "Account comparison",
+  distribution: "Contribution distribution",
+  weekdays: "Activity by weekday",
+  monthly: "Activity by month",
+  overlap: "Activity overlap",
+}
 export const LIMITS = { title: 100, radius: 24, days: 371, accounts: 20 }
 export const DEFAULT_TITLE = "Contribution activity"
 
@@ -11,6 +35,7 @@ const NAMES = [
   "theme",
   "account",
   "pair",
+  "accounts",
   "title",
   "showTitle",
   "showBorder",
@@ -101,22 +126,33 @@ export function resolveOptions(activity, options = {}) {
   if (days.length > LIMITS.days) reject(`A widget shows at most ${LIMITS.days} days`)
   if (labels.length > LIMITS.accounts) reject(`A widget shows at most ${LIMITS.accounts} accounts`)
 
-  const { type = "combined", theme: themeName = "forgemap", account, pair } = options
+  const { type = "combined", theme: themeName = "forgemap", account, pair, accounts } = options
   if (!TYPES.includes(type)) reject(`Unknown type: ${shown(type)}. Use ${TYPES.join(", ")}`)
   if (typeof themeName !== "string" || !Object.hasOwn(THEMES, themeName)) {
     reject(`Unknown theme: ${shown(themeName)}. Use ${Object.keys(THEMES).join(", ")}`)
   }
-  if (account !== undefined && type !== "individual") reject("account is only for individual")
-  if (pair !== undefined && type !== "diagonal") reject("pair is only for diagonal")
+  const only = (value, name, types) => {
+    if (value !== undefined && !types.includes(type)) {
+      reject(`${name} is only for ${types.join(", ")}`)
+    }
+  }
+  only(account, "account", ACCOUNT_TYPES)
+  only(pair, "pair", PAIR_TYPES)
+  only(accounts, "accounts", LIST_TYPES)
+  only(options.showLegend, "showLegend", CALENDAR_TYPES)
+  only(options.showTotals, "showTotals", CALENDAR_TYPES)
 
   let chosenPair = [0, 1]
-  let mode = type
-  if (type === "individual") {
-    if (account === undefined && labels.length > 1) reject("Choose an account")
-    mode = findAccount(labels, account === undefined ? 0 : account)
+  // What selectAccounts() is asked for: every account, a pair, or one number.
+  let mode = "combined"
+  if (account !== undefined) mode = findAccount(labels, account)
+  else if (type === "individual") {
+    if (labels.length > 1) reject("Choose an account")
+    mode = 0
   }
-  if (type === "diagonal") {
-    if (labels.length < 2) reject("A diagonal widget needs two accounts")
+  if (PAIR_TYPES.includes(type)) {
+    mode = "diagonal"
+    if (labels.length < 2) reject(`The ${type} widget needs two accounts`)
     if (pair !== undefined) {
       if (!Array.isArray(pair) || pair.length !== 2) reject("pair must name two accounts")
       // Array.from visits holes, which map would skip.
@@ -124,8 +160,14 @@ export function resolveOptions(activity, options = {}) {
       if (chosenPair[0] === chosenPair[1]) reject("pair must name two different accounts")
     }
   }
+  let list
+  if (accounts !== undefined) {
+    if (!Array.isArray(accounts) || !accounts.length) reject("accounts must list some accounts")
+    list = Array.from(accounts, (identifier) => findAccount(labels, identifier))
+    if (new Set(list).size !== list.length) reject("accounts names an account twice")
+  }
 
-  const { title = DEFAULT_TITLE, radius = 6 } = options
+  const { title = TITLES[type] ?? DEFAULT_TITLE, radius = 6 } = options
   if (typeof title !== "string" || !title.trim()) reject("title must be some text")
   if ([...title].length > LIMITS.title) reject(`title is limited to ${LIMITS.title} characters`)
   if (!Number.isFinite(radius) || radius < 0 || radius > LIMITS.radius) {
@@ -138,7 +180,7 @@ export function resolveOptions(activity, options = {}) {
     type,
     themeName,
     theme,
-    selected: selectAccounts(mode, chosenPair, labels.length),
+    selected: list ?? selectAccounts(mode, chosenPair, labels.length),
     title: title.trim(),
     radius,
     showTitle: flag(options.showTitle, "showTitle"),

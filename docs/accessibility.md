@@ -31,14 +31,16 @@ The squares keep their size because a year in one view depends on it. Whether th
 
 A widget is a still image. It has a `<title>` as its name and a `<desc>` summarising the view, totals, active days and dates. These are available when the SVG is opened directly or placed inline, but not normally through `<img>` or Markdown, so give alternative text there.
 
-Days are told apart by colour and, in diagonal widgets, position. There is no per-day text. Readers who need daily figures need the web component's table or the source sites. Unit tests check that text colours reach 4.5:1 against each theme's background and that neighbouring intensity levels differ; neither shows that the levels are distinguishable for every reader, and custom colours are not checked.
+Statistical cards write their figures as text, and their descriptions repeat them in words, including per-account figures that weekday and monthly bars show only by colour. Overlap categories are each named beside their count. As with calendars, an image in Markdown exposes none of this, so the alternative text has to carry it.
+
+In calendar widgets, days are told apart by colour and, in diagonal widgets, position. There is no per-day text. Readers who need daily figures need the web component's table or the source sites. Unit tests check that text colours reach 4.5:1 against each theme's background and that neighbouring intensity levels differ; neither shows that the levels are distinguishable for every reader, and custom colours are not checked.
 
 ## Still to be checked by a person
 
 Status at 0.3.0: none of these has been done.
 
 - [ ] SVG widgets opened directly and inline with a screen reader, and as rendered on GitHub and Codeberg.
-- [ ] SVG themes with colour-vision deficiency simulation.
+- [ ] SVG themes with colour-vision deficiency simulation, including the cards' stacked and divided bars.
 - [ ] NVDA or JAWS with Firefox and Chrome: day names, the date field's announcement, view buttons, table.
 - [ ] VoiceOver on macOS Safari and iOS, and TalkBack on Android.
 - [ ] The date field on real touch devices and in real Safari: can every day be chosen, and is the system date picker itself usable?

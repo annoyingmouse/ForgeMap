@@ -147,3 +147,28 @@ for (const [name, value] of [
     assert.throws(() => parseActivity(withTimestamp(value)), /Invalid activity data/)
   })
 }
+
+const MOST = Number.MAX_SAFE_INTEGER
+const totalling = (...days) => ({
+  labels: ["A", "B"],
+  days: days.map((counts, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, counts })),
+})
+
+test("accepts counts that total exactly the largest safe integer", () => {
+  for (const data of [totalling([MOST, 0]), totalling([MOST - 2, 1], [0, 1])]) {
+    const { days } = parseActivity(data)
+    assert.equal(summarise(days, [0, 1]).total, MOST)
+  }
+})
+
+for (const [name, data] of [
+  ["across accounts on one day", totalling([MOST, 2])],
+  ["by one", totalling([MOST, 1])],
+  ["across several days", totalling([MOST, 0], [2, 0])],
+  ["across days and accounts", totalling([MOST - 1, 0], [0, 1], [0, 1])],
+  ["by far", totalling(...Array(31).fill([MOST, MOST]))],
+]) {
+  test(`rejects a total beyond the safe range ${name}`, () => {
+    assert.throws(() => parseActivity(data), /Invalid activity data/)
+  })
+}

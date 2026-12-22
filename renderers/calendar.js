@@ -1,5 +1,5 @@
-// Draws a contribution calendar as a standalone SVG document. Pure: it reads
-// nothing but its arguments, so a command line or a server function can call it.
+// renderWidget(), for every widget type, and the calendar types' drawing. Pure: it
+// reads nothing but its arguments, so a command line or a server function can call it.
 import {
   dayShades,
   formatDate,
@@ -11,8 +11,10 @@ import {
   shade,
   summarise,
 } from "../public/forge-map-core.js"
-import { resolveOptions } from "./options.js"
-import { escapeXml, FONT, fit, hash, tag, textWidth } from "./svg.js"
+import { drawCard } from "./cards.js"
+import { svgDocument } from "./frame.js"
+import { CARD_TYPES, resolveOptions } from "./options.js"
+import { escapeXml, fit, flow, hash, tag, textWidth } from "./svg.js"
 
 /** Sizes in SVG units. */
 export const GEOMETRY = { padding: 20, gutter: 30, cell: 11, pitch: 14, radius: 2, weeks: 53 }
@@ -54,22 +56,6 @@ function painter() {
     definitions: () => (gradients.size ? tag("defs", {}, [...gradients.values()].join("")) : ""),
     squares: () => [...shapes].map(([fill, rects]) => tag("g", { fill }, rects.join(""))).join(""),
   }
-}
-
-/** Places items left to right, starting a new row when one would not fit. */
-function flow(items, width, gap = 16) {
-  let x = 0
-  let row = 0
-  const placed = items.map((item) => {
-    if (x && x + item.width > width) {
-      x = 0
-      row++
-    }
-    const place = { ...item, x, row }
-    x += item.width + gap
-    return place
-  })
-  return { placed, rows: items.length ? row + 1 : 0, end: x ? x - gap : 0 }
 }
 
 /** The account legend and totals: one entry for each account in view. */
@@ -132,6 +118,7 @@ export function renderWidget(activity, options = {}) {
   const data = parseActivity(activity)
   const { labels, days } = data
   const resolved = resolveOptions(data, options)
+  if (CARD_TYPES.includes(resolved.type)) return drawCard(data, resolved)
   const { type, theme, selected, colours } = resolved
   const { padding, gutter, cell, pitch } = GEOMETRY
   const layout = layoutCalendar(days)
@@ -227,34 +214,13 @@ export function renderWidget(activity, options = {}) {
   const description = describe(labels, days, summary, resolved)
   // Made from what is drawn, so a new collection with the same counts changes nothing.
   const id = `forgemap-${hash(JSON.stringify([labels, days, resolved]))}`
-  const frame = tag("rect", {
-    x: 0.5,
-    y: 0.5,
-    width: width - 1,
-    height: height - 1,
-    rx: resolved.radius,
-    fill: resolved.background,
-    stroke: resolved.showBorder ? resolved.border : undefined,
+  return svgDocument({
+    width,
+    height,
+    id,
+    description,
+    resolved,
+    definitions: paint.definitions(),
+    content: paint.squares() + parts.join(""),
   })
-  return `${tag(
-    "svg",
-    {
-      xmlns: "http://www.w3.org/2000/svg",
-      width,
-      height,
-      viewBox: `0 0 ${width} ${height}`,
-      role: "img",
-      "aria-labelledby": `${id}-title`,
-      "aria-describedby": `${id}-desc`,
-      "font-family": FONT,
-    },
-    [
-      tag("title", { id: `${id}-title` }, escapeXml(resolved.title)),
-      tag("desc", { id: `${id}-desc` }, escapeXml(description)),
-      paint.definitions(),
-      frame,
-      paint.squares(),
-      parts.join(""),
-    ].join(""),
-  )}\n`
 }

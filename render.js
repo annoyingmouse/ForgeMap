@@ -15,7 +15,13 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import { parseActivity, sampleActivity } from "./public/forge-map-core.js"
 import { renderWidget } from "./renderers/calendar.js"
-import { OptionError, resolveOptions, TYPES } from "./renderers/options.js"
+import {
+  CALENDAR_TYPES,
+  OptionError,
+  PAIR_TYPES,
+  resolveOptions,
+  TYPES,
+} from "./renderers/options.js"
 import { THEMES } from "./renderers/themes.js"
 
 const fromProject = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -24,13 +30,18 @@ export const DEMO_TIME = Date.parse("2026-12-22T12:00:00Z")
 
 export const HELP = `Usage: npm run render -- [options]
 
-  --type <name>           ${TYPES.join(", ")} (default: combined)
+  --type <name>           ${CALENDAR_TYPES.join(", ")},
+                          ${TYPES.slice(CALENDAR_TYPES.length).join(", ")}
+                          (default: combined)
   --theme <name>          ${Object.keys(THEMES).join(", ")} (default: forgemap)
-  --account <n|label>     account for an individual widget, numbered from 0
-  --pair <a,b>            two accounts for a diagonal widget (default: 0,1)
+  --account <n|label>     one account, numbered from 0: individual, stats, streak,
+                          weekdays, monthly
+  --pair <a,b>            two accounts for diagonal or overlap (default: 0,1)
+  --accounts <a,b,...>    accounts for comparison or distribution (default: all)
   --all                   every type and theme, narrowed by --type and --theme
   --title <text>          heading
-  --no-title --no-border --no-legend --no-totals
+  --no-title --no-border
+  --no-legend --no-totals      calendar widgets only
   --background <#rrggbb>  --border <#rrggbb>
   --colour <account=#rrggbb>   repeatable
   --radius <0-24>         corner radius
@@ -42,7 +53,17 @@ export const HELP = `Usage: npm run render -- [options]
   --help`
 
 const FLAGS = ["all", "demo", "extra", "help", "no-title", "no-border", "no-legend", "no-totals"]
-const VALUES = ["type", "theme", "account", "pair", "title", "background", "border", "radius"]
+const VALUES = [
+  "type",
+  "theme",
+  "account",
+  "pair",
+  "accounts",
+  "title",
+  "background",
+  "border",
+  "radius",
+]
 
 function parse(args) {
   const options = Object.fromEntries([
@@ -59,7 +80,9 @@ function widgetOptions(values) {
   for (const name of ["type", "theme", "account", "title", "background", "border"]) {
     if (values[name] !== undefined) options[name] = values[name]
   }
-  if (values.pair !== undefined) options.pair = values.pair.split(",").map((part) => part.trim())
+  for (const name of ["pair", "accounts"]) {
+    if (values[name] !== undefined) options[name] = values[name].split(",").map((p) => p.trim())
+  }
   if (values.radius !== undefined) {
     options.radius = values.radius.trim() ? Number(values.radius) : Number.NaN
   }
@@ -103,20 +126,26 @@ function plan(activity, values) {
   if (!values.all) {
     // Resolving first reports a bad option, and turns labels into numbers for the name.
     const { type, themeName, selected } = resolveOptions(parsed, options)
-    const who =
-      type === "individual" ? selected : type === "diagonal" && values.pair ? selected : []
-    return [{ options, name: [type, ...who, themeName].join("-") }]
+    const chosen =
+      type === "individual" || values.account || values.pair !== undefined || values.accounts
+    return [{ options, name: [type, ...(chosen ? selected : []), themeName].join("-") }]
   }
-  if (values.account !== undefined || values.pair !== undefined || values.output) {
-    throw new OptionError("--all cannot be combined with --account, --pair or --output")
+  if ([values.account, values.pair, values.accounts, values.output].some((v) => v !== undefined)) {
+    throw new OptionError("--all cannot be combined with --account, --pair, --accounts or --output")
   }
-  const types = options.type ? [options.type] : TYPES.filter((t) => t !== "diagonal" || count > 1)
+  // One of each type, and one calendar per account; never every pair of accounts.
+  const types = options.type
+    ? [options.type]
+    : TYPES.filter((type) => count > 1 || !PAIR_TYPES.includes(type))
   const themes = options.theme ? [options.theme] : Object.keys(THEMES)
   return types.flatMap((type) => {
     const accounts = type === "individual" ? parsed.labels.map((_, i) => i) : [undefined]
+    // The legend switches apply to calendars; cards have no such parts to hide.
+    const { showLegend, showTotals, ...rest } = options
+    const shared = CALENDAR_TYPES.includes(type) || !TYPES.includes(type) ? options : rest
     return accounts.flatMap((account) =>
       themes.map((theme) => ({
-        options: { ...options, type, theme, ...(account !== undefined && { account }) },
+        options: { ...shared, type, theme, ...(account !== undefined && { account }) },
         name: [type, ...(account === undefined ? [] : [account]), theme].join("-"),
       })),
     )

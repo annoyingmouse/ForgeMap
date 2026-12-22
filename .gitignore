@@ -26,5 +26,3 @@ Thumbs.db
 # Standalone previews and Repomix output
 ForgeMap-*.html
 repomix-output.*
-# Personal writing guidance, not part of ForgeMap
-ASSESSOR_STYLE_GUIDE*

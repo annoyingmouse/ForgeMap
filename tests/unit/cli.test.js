@@ -31,10 +31,11 @@ test("writes one widget, named for what it shows", async (t) => {
 test("--all draws every type and theme", async (t) => {
   const { out, args } = await project(t)
   const written = await render(args("--all"))
-  assert.equal(written.length, 28) // Combined, two individuals and diagonal, in seven themes.
-  assert.equal((await names(out)).length, 28)
+  // Combined, two individuals, diagonal and seven cards, in seven themes.
+  assert.equal(written.length, 77)
+  assert.equal((await names(out)).length, 77)
   const radical = await render(args("--all", "--theme", "radical"))
-  assert.equal(radical.length, 4)
+  assert.equal(radical.length, 11)
 })
 
 test("passes options through to the renderer", async (t) => {
@@ -213,4 +214,87 @@ test("says so when a new file cannot be removed", async (t) => {
   }
   await assert.rejects(render(args(...BATCH), { rename: failing }), /could not be removed/)
   assert.deepEqual(await names(out), ["combined-forgemap.svg"])
+})
+
+test("names card files for what they show", async (t) => {
+  const { out, args } = await project(t, sampleActivity(true, DEMO_TIME))
+  for (const extra of [
+    ["--type", "stats", "--theme", "radical"],
+    ["--type", "streak", "--account", "Codeberg"],
+    ["--type", "overlap"],
+    ["--type", "overlap", "--pair", "GitHub,Work"],
+    ["--type", "comparison"],
+    ["--type", "distribution", "--accounts", "Work, GitHub"],
+    ["--type", "weekdays"],
+    ["--type", "monthly", "--account", "0"],
+  ]) {
+    await render(args(...extra))
+  }
+  assert.deepEqual(await names(out), [
+    "comparison-forgemap.svg",
+    "distribution-2-0-forgemap.svg",
+    "monthly-0-forgemap.svg",
+    "overlap-0-2-forgemap.svg",
+    "overlap-forgemap.svg",
+    "stats-radical.svg",
+    "streak-1-forgemap.svg",
+    "weekdays-forgemap.svg",
+  ])
+})
+
+test("--all leaves out pair widgets for one account, and never draws every pair", async (t) => {
+  const one = await project(t)
+  const data = { labels: ["A"], days: [{ date: "2026-12-22", counts: [1] }] }
+  await writeFile(one.input, JSON.stringify(data))
+  await render(one.args("--all", "--theme", "dark"))
+  assert.deepEqual(
+    await names(one.out),
+    [
+      "combined",
+      "comparison",
+      "distribution",
+      "individual-0",
+      "monthly",
+      "stats",
+      "streak",
+      "weekdays",
+    ].map((name) => `${name}-dark.svg`),
+  )
+  await assert.rejects(render(one.args("--type", "overlap")), /needs two accounts/)
+
+  const three = await project(t, sampleActivity(true, DEMO_TIME))
+  const written = await render(three.args("--all", "--theme", "dark"))
+  assert.equal(written.filter((w) => /overlap|diagonal/.test(w.path)).length, 2)
+})
+
+test("legend switches still work with --all, and are refused for a single card", async (t) => {
+  const { args } = await project(t)
+  assert.equal((await render(args("--all", "--no-legend", "--no-totals"))).length, 77)
+  await assert.rejects(render(args("--type", "stats", "--no-legend")), /showLegend is only for/)
+  await assert.rejects(render(args("--all", "--accounts", "0")), /cannot be combined/)
+})
+
+test("a failure among the cards restores the whole batch", async (t) => {
+  const { out, args } = await project(t)
+  await render(args("--all", "--title", "Old"))
+  const before = await snapshot(out)
+  let moves = 0
+  const failing = async (from, to) => {
+    if (from.endsWith(".tmp") && ++moves === 60) throw Error("disk says no")
+    return rename(from, to)
+  }
+  await assert.rejects(render(args("--all"), { rename: failing }), /disk says no/)
+  assert.deepEqual(await snapshot(out), before)
+})
+
+test("keeps previous widgets when the counts are too large to add up", async (t) => {
+  const { out, input, args } = await project(t)
+  await render(args("--all"))
+  const before = await snapshot(out)
+  const data = { labels: ["A"], days: [{ date: "2026-12-21" }, { date: "2026-12-22" }] }
+  data.days[0].counts = [Number.MAX_SAFE_INTEGER]
+  data.days[1].counts = [2]
+  await writeFile(input, JSON.stringify(data))
+  await assert.rejects(render(args("--all")), /not valid/)
+  assert.deepEqual(await snapshot(out), before)
 })
