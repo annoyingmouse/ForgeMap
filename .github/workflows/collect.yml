@@ -1,0 +1,28 @@
+# Optional. Collects activity.json and keeps it as a downloadable artefact.
+# Nothing is committed, pushed or deployed.
+name: Collect activity
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The unit tests and the collector need no dependencies.
+      - run: npm test
+      - run: npm run collect
+      - uses: actions/upload-artifact@v7
+        with:
+          name: activity
+          path: public/activity.json
+          if-no-files-found: error

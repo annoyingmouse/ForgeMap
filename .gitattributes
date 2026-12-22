@@ -1,0 +1,3 @@
+# Keep LF line endings on every platform; Biome checks for them.
+* text=auto eol=lf
+*.png binary

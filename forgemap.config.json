@@ -1,0 +1,6 @@
+{
+  "accounts": [
+    { "type": "github", "username": "annoyingmouse", "label": "GitHub", "colour": "#128345" },
+    { "type": "codeberg", "username": "annoyingmouse", "label": "Codeberg", "colour": "#285ed2" }
+  ]
+}

@@ -1,0 +1,27 @@
+# Generated data
+public/activity.json*
+# Credentials (ForgeMap needs none)
+.env*
+.npmrc
+credentials*
+*.pem
+*.key
+# Dependencies
+node_modules/
+# Test reports
+test-results/
+playwright-report/
+blob-report/
+# Temporary files and logs
+*.tmp
+*.log
+*~
+.DS_Store
+Thumbs.db
+# Editor settings
+.idea/
+# Standalone previews and Repomix output
+ForgeMap-*.html
+repomix-output.*
+# Personal writing guidance, not part of ForgeMap
+ASSESSOR_STYLE_GUIDE*

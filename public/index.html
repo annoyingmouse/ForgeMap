@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ForgeMap · Development activity</title>
+    <link rel="icon" href="data:,">
+    <style>
+      body { background: #f3f6f2; color: #163f38; font: 16px system-ui; margin: 6vw auto; padding: 0 4vw; max-width: 1050px }
+      .brand { letter-spacing: .14em; font-size: 13px; font-weight: 700; margin: 0 }
+      h1 { letter-spacing: -.055em; font-size: clamp(34px, 6vw, 64px); margin: 12px 0 30px; font-weight: 600 }
+      .sample { display: block; margin-bottom: 16px }
+      forge-map { background: white; border: 1px solid #dbe4dc; padding: clamp(16px, 3vw, 36px); border-radius: 22px; box-shadow: 0 12px 36px #12342108 }
+      p { font-size: 14px }
+    </style>
+    <script type="module" src="./forge-map.js"></script>
+  </head>
+  <body>
+    <main>
+      <p class="brand"><span aria-hidden="true">◩ </span>FORGEMAP</p>
+      <h1>Development activity</h1>
+      <label class="sample"><input type="checkbox" id="third"> Try a third sample account</label>
+      <forge-map demo diagonal></forge-map>
+      <p>Select a day to see the counts. Use ↑ ↓ for days and ← → for weeks. Mirrored work may count twice.</p>
+    </main>
+    <script type="module">
+      const third = document.querySelector("#third")
+      const sync = () => document.querySelector("forge-map").toggleAttribute("extra", third.checked)
+      third.addEventListener("change", sync)
+      // Browsers may restore a ticked box on reload.
+      sync()
+    </script>
+  </body>
+</html>
