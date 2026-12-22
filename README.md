@@ -244,7 +244,7 @@ const svg = renderWidget(activity, { type: "diagonal", theme: "radical" })
 - The counts in a dataset must add up to no more than 9,007,199,254,740,991, the largest whole number JavaScript holds exactly. Larger data is rejected as invalid.
 - Month names come from the Node.js version that renders, so output is identical only for the same input and version.
 - The widgets have been tested in Playwright's Chromium, Firefox and WebKit, not in Safari itself, and not yet on GitHub, Codeberg or other Markdown hosts. No screen reader testing has been carried out.
-- Replacing a set of widgets is not atomic. Recovery from failures has been tested on Windows with a blocked destination, a link and simulated rename errors, not with a full disk or a locked file. The independent review of 0.4.0 also tested rollback on Linux.
+- Replacing a set of widgets is not atomic. Recovery from failures has been tested on Windows with a blocked destination, a link and simulated rename errors. An independent review also ran the 0.4.0 unit tests on Linux, including rollback after simulated failures at the first, second, fourth and seventh replacements. Recovery from a full disk, a locked file or an interrupted process has not been verified on either system.
 
 ## Collecting on a schedule
 

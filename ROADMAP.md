@@ -17,7 +17,7 @@ Needed before the public release, and sooner where noted.
 - [ ] **Widgets on hosting sites.** Check the SVGs as GitHub and Codeberg actually display them.
 - [ ] **Safari and screen readers.** The widgets have not been checked in Safari or with a screen reader.
 - [ ] **Small screens.** Labels are under 5px high when a widget is shown 360px wide. See the compact layout below.
-- [ ] **Widget replacement on macOS.** Failure recovery has been verified on Windows, and the independent review of 0.4.0 also tested rollback on Linux. It has not been tested on macOS.
+- [ ] **Widget replacement on macOS.** Failure recovery has been tested on Windows. For 0.4.0, an independent reviewer also ran all 246 unit tests on Linux successfully, including rollback after simulated failures at replacements 1, 2, 4 and 7. It has not been tested on macOS, and full-disk, locked-file and interrupted-process recovery have not been verified on Linux.
 - [ ] **Scheduled rendering.** The collection workflow does not render widgets.
 - [ ] **Timestamp format.** `generatedAt` must be text that JavaScript can parse as a date; ISO 8601 is not enforced.
 
