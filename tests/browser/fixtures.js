@@ -24,6 +24,9 @@ export const test = base.extend({
       if (path === "/") {
         return route.fulfill({ contentType: "text/html", body: await source("index.html") })
       }
+      if (path === "/themed.html") {
+        return route.fulfill({ contentType: "text/html", body: await source("themed.html") })
+      }
       if (path === "/forge-map.js" || path === "/forge-map-core.js") {
         return route.fulfill({ contentType: "text/javascript", body: await source(path.slice(1)) })
       }

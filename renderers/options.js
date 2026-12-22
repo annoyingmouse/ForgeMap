@@ -43,6 +43,9 @@ const NAMES = [
   "showTotals",
   "background",
   "border",
+  "text",
+  "heading",
+  "muted",
   "accountColours",
   "radius",
 ]
@@ -167,14 +170,17 @@ export function resolveOptions(activity, options = {}) {
     if (new Set(list).size !== list.length) reject("accounts names an account twice")
   }
 
-  const { title = TITLES[type] ?? DEFAULT_TITLE, radius = 6 } = options
+  let theme = THEMES[themeName]
+  const { title = TITLES[type] ?? DEFAULT_TITLE, radius = theme.radius ?? 6 } = options
   if (typeof title !== "string" || !title.trim()) reject("title must be some text")
   if ([...title].length > LIMITS.title) reject(`title is limited to ${LIMITS.title} characters`)
   if (!Number.isFinite(radius) || radius < 0 || radius > LIMITS.radius) {
     reject(`radius must be a number from 0 to ${LIMITS.radius}`)
   }
 
-  const theme = THEMES[themeName]
+  for (const name of ["text", "heading", "muted"]) {
+    if (options[name] !== undefined) theme = { ...theme, [name]: colourValue(options[name], name) }
+  }
   const { background = theme.background, border = theme.border } = options
   return {
     type,

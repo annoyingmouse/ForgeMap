@@ -89,4 +89,23 @@ export const THEMES = {
     scale: "#ebdbb2",
     palette: ["#b8bb26", "#83a5d8", "#d3869b", "#fb4934", "#fabd2f"],
   }),
+  // Navy, gold, borders and corner radius follow the drmsite.com stylesheet. Its
+  // gold is too pale on white for data, so it only decorates: a darker gold counts.
+  drmsite: {
+    ...light({
+      background: "#ffffff",
+      border: "#e2ddd4",
+      heading: "#1e2a38",
+      text: "#1e2a38",
+      muted: "#5f6e7d",
+      neutral: "#f0ede6",
+      multiple: "#1f7068",
+      scale: "#1e2a38",
+      palette: ["#2b5c8a", "#96701f", "#7a3e6d", "#a3462c", "#4c6b2a"],
+    }),
+    // A stronger first step than the other light themes, against a warm inactive day.
+    mixes: [0, 42, 62, 80, 100],
+    radius: 8,
+    rule: "#c8a96a",
+  },
 }

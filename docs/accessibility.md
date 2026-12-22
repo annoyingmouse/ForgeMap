@@ -35,6 +35,10 @@ Statistical cards write their figures as text, and their descriptions repeat the
 
 In calendar widgets, days are told apart by colour and, in diagonal widgets, position. There is no per-day text. Readers who need daily figures need the web component's table or the source sites. Unit tests check that text colours reach 4.5:1 against each theme's background and that neighbouring intensity levels differ; neither shows that the levels are distinguishable for every reader, and custom colours are not checked.
 
+## Themed colours
+
+Pages can recolour the web component, and nothing checks what they choose. [theming.md](theming.md#accessibility) gives the ratios to aim for. The themed example is audited with axe; custom palettes are otherwise unchecked.
+
 ## Still to be checked by a person
 
 Status at 0.3.0: none of these has been done.

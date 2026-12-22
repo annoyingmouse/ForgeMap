@@ -30,7 +30,9 @@ test("only the demonstration is called sample data", async ({ page }) => {
   await expect(map.locator("small")).toHaveText("Dates in UTC")
   await serveData(page, "b", { ...activity(), generatedAt: "2026-12-22T04:17:00Z" })
   await map.evaluate((m) => m.setAttribute("src", "/b.json"))
-  await expect(map.locator("small")).toHaveText(/^Updated 22\/12\/2026.*Dates in UTC$/)
+  await expect(map.locator("small")).toHaveText(
+    "Updated 22 December 2026 at 04:17 UTC · Activity dates are in UTC",
+  )
 })
 
 test("the format hint appears only when the date field is a text box", async ({ page }) => {

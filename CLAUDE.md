@@ -40,6 +40,8 @@ Anything unrecognised throws, and the previous `activity.json` survives. Never t
 
 ## Constraints that aren't obvious
 
+- Themed day colours rely on private properties that stay invalid until a page sets `--forge-*`, so defaults remain exact hex. Don't give those references a fallback (`--forge-account-N` included); see docs/theming.md.
+- Existing themes must render byte-identically: add no key to resolved options unless it was asked for.
 - Sites copy `forge-map.js` and `forge-map-core.js` on their own, so neither may import anything else.
 - Day buttons are reused when only the view changes, which preserves keyboard focus. Don't rebuild the grid in `#draw()`.
 - The diagonal is a single gradient on purpose: layering one colour over another left a fringe at the edges. Columns are whole pixels so that squares match.

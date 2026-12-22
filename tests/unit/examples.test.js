@@ -9,7 +9,7 @@ const folder = new URL("../../docs/widgets/", import.meta.url)
 
 test("the committed examples are what the renderer draws from sample data", async () => {
   const names = await readdir(folder)
-  assert.equal(names.length, 11)
+  assert.equal(names.length, 13)
   for (const name of names) {
     const [, type, account, theme] = name.match(/^([a-z]+?)(?:-(\d))?-([a-z]+)\.svg$/)
     const options = { type, theme, ...(account && { account: Number(account) }) }

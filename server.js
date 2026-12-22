@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url"
 // Besides rendered widgets, only these files are ever served.
 const files = new Map([
   ["index.html", "text/html"],
+  ["themed.html", "text/html"],
   ["forge-map.js", "text/javascript"],
   ["forge-map-core.js", "text/javascript"],
   ["activity.json", "application/json"],

@@ -101,7 +101,7 @@ export async function buildGallery({
     const rows = PROFILE_ROWS.map((types) => types.map((type) => images.get(type)).join("")).filter(
       Boolean,
     )
-    const dark = theme !== "forgemap"
+    const dark = !["forgemap", "drmsite"].includes(theme)
     await writeFile(
       join(out, `${file}.html`),
       `<!doctype html><html lang="en-GB"><meta charset="utf-8">
@@ -124,7 +124,7 @@ ${rows.map((row) => `<p>${row}</p>`).join("\n")}
   let yours = ""
   try {
     const real = JSON.parse(await readFile(activityPath, "utf8"))
-    const themes = ["radical", "forgemap", "dark"]
+    const themes = ["radical", "forgemap", "dark", "drmsite"]
     await section(
       "Your activity (local only)",
       themes.flatMap((t) => [...everyType(real, t), ...cards(real, t)]),
@@ -150,7 +150,7 @@ ${rows.map((row) => `<p>${row}</p>`).join("\n")}
   for (const width of [320, 360]) {
     await section(`Cards narrow: ${width}px`, cards(two, "radical"), width)
   }
-  for (const theme of ["radical", "forgemap", "dark"]) {
+  for (const theme of ["radical", "forgemap", "dark", "drmsite"]) {
     await profile(two, theme, `profile-${theme}`, `Sample profile, ${theme}`)
   }
   await section("Three accounts", [
@@ -207,7 +207,7 @@ ${rows.map((row) => `<p>${row}</p>`).join("\n")}
   img { width: 100%; height: auto; display: block }
 </style>
 <h1>ForgeMap widget gallery</h1>
-<p>Profile layouts: <a href="profile-radical.html">radical</a>, <a href="profile-forgemap.html">forgemap</a>, <a href="profile-dark.html">dark</a>.
+<p>Profile layouts: <a href="profile-radical.html">radical</a>, <a href="profile-forgemap.html">forgemap</a>, <a href="profile-dark.html">dark</a>, <a href="profile-drmsite.html">drmsite</a>.
 ${yours}</p>
 <p><label><input type="checkbox" onchange="document.body.classList.toggle('dark', this.checked)"> Dark page background</label></p>
 ${sections.join("\n")}

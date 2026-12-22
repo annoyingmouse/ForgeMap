@@ -7,6 +7,7 @@ import {
   describeDay,
   formatDate,
   formatNumber,
+  formatTimestamp,
   isDate,
   LEVELS,
   layoutCalendar,
@@ -20,6 +21,30 @@ import {
 } from "./forge-map-core.js"
 
 const TIMEOUT = 20_000
+/** How far the calendar fades at an edge with more weeks beyond it, in pixels. */
+const FADE = 28
+/** A page's own colour for an account, numbered from 0 as in activity.json. */
+const account = (i) => `var(--forge-account-${i})`
+const accountKey = (i, colour) => `var(--forge-account-${i},${colour})`
+// Colours a page can replace through custom properties, with their defaults.
+const INACTIVE = `var(--forge-inactive,${NEUTRAL})`
+const SEVERAL = `var(--forge-multiple,${MULTIPLE})`
+const ACCENT = "var(--forge-accent,#163f38)"
+const BASE = "var(--forge-intensity-base,#fff)"
+const mixed = (colour, mix, base) => `color-mix(in srgb,${colour} ${mix}%,${base})`
+// The legend fades to transparent, so that it sits on any background, until a
+// page chooses what the days are mixed with.
+const LEGEND = LEVELS.slice(1, -1).map(({ mix }, i) => ({
+  mix,
+  level: `.scale [data-level="${i + 1}"]`,
+}))
+const legendShades = LEGEND.map(
+  ({ mix, level }) =>
+    `${level}{background:${mixed("var(--key)", mix, "var(--forge-intensity-base,transparent)")}}`,
+).join("\n")
+const forcedLegend = LEGEND.map(
+  ({ mix, level }) => `${level}{background:var(--key);opacity:${mix / 100}}`,
+).join("")
 
 function element(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties)
@@ -28,21 +53,45 @@ function element(tag, properties = {}, ...children) {
 }
 
 const STYLE = `
-:host{display:block;color:var(--ink,#183c36);font:15px/1.5 system-ui}
+/* Every --forge-* property is optional; see docs/theming.md. */
+:host{display:block;color:var(--forge-text,var(--ink,#183c36));font:15px/1.5 system-ui;background:var(--forge-background,transparent);border-radius:var(--forge-radius,0)}
+/* Set here too, so that a property still applies where a page styles the element itself. */
+.status,.content{font-family:var(--forge-font-family,inherit);color:var(--forge-text,inherit)}
+.summary,.grid span,.hint,#date-hint,caption,small{color:var(--forge-muted,inherit)}
 [hidden]{display:none!important}
 header,footer,nav,.day-picker{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 header{justify-content:space-between}
 strong{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em}
 button{cursor:pointer;color:inherit;background:none;border:0;font:inherit}
-nav{padding:4px;background:#edf2ef;border-radius:12px;gap:2px}
-nav button{padding:7px 12px;border-radius:9px;font-size:14px}
-nav button[aria-pressed=true]{background:#163f38;color:#fff}
-select,input{min-height:32px;font:inherit;padding:5px;border:1px solid #6f857d;border-radius:6px;background:#fff;color:inherit}
+nav{padding:4px;background:var(--forge-control-background,#edf2ef);border-radius:var(--forge-radius,12px);gap:2px}
+nav button{padding:7px 12px;border-radius:var(--forge-radius,9px);font-size:14px;color:var(--forge-control-text,inherit)}
+nav button[aria-pressed=false]:hover{background:var(--forge-control-hover-background,transparent)}
+nav button[aria-pressed=true]{background:var(--forge-control-active-background,${ACCENT});color:var(--forge-control-active-text,#fff)}
+select,input{min-height:32px;font:inherit;padding:5px;border:1px solid var(--forge-control-border,#6f857d);border-radius:var(--forge-radius,6px);background:var(--forge-control-background,#fff);color:var(--forge-control-text,inherit);accent-color:var(--forge-accent,auto)}
+/* The header is the container, so that the component's own width still counts its contents. */
+header{container-type:inline-size}
+${[
+  [4, 28],
+  [6, 40],
+  [8, 52],
+]
+  .map(
+    ([buttons, ems]) =>
+      `@container (max-width:${ems}em){nav:has(button:nth-child(${buttons})){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}`,
+  )
+  .join("\n")}
+nav button{overflow-wrap:anywhere}
+/* An odd one out takes the whole row. */
+@container (max-width:52em){nav button:last-child:nth-child(odd){grid-column:1/-1}}
 aside{margin-top:15px}
 aside label{display:inline-block;margin:5px}
 .status{margin:12px 0 0}
 .status:empty{margin:0}
-.scroll{overflow:auto;padding:6px;margin:24px -6px 16px;container-type:inline-size}
+.scroll{overflow:auto;padding:6px;margin:24px -6px 16px;container-type:inline-size;scroll-padding-inline:${FADE + 6}px}
+.scroll.more-left{mask-image:linear-gradient(to right,transparent,#000 ${FADE}px)}
+.scroll.more-right{mask-image:linear-gradient(to left,transparent,#000 ${FADE}px)}
+.scroll.more-left.more-right{mask-image:linear-gradient(to right,transparent,#000 ${FADE}px,#000 calc(100% - ${FADE}px),transparent)}
+.scroll-hint{margin:-10px 0 14px;font-size:13px;color:var(--forge-muted,inherit)}
 /* Whole-pixel columns, so that every day is painted at the same size. */
 .grid{display:grid;grid-template-columns:34px repeat(var(--weeks),clamp(12px,round(down,(100cqi - 34px) / var(--weeks) - 3px,1px),18px));grid-template-rows:22px repeat(7,auto);gap:3px;width:max-content;font-size:12px}
 .grid span{min-width:0;white-space:nowrap;line-height:1;align-self:center}
@@ -50,30 +99,28 @@ aside label{display:inline-block;margin:5px}
 /* One gradient, so that neither colour shows through at the edges of the other.
    Its midline runs from the bottom-left corner to the top-right corner. */
 .day[data-lower]{background:linear-gradient(to bottom right,var(--a) calc(50% - .5px),var(--b) calc(50% + .5px)) border-box}
-:is(button,select,input,summary,.scroll):focus-visible,.day:hover{outline:2px solid #101d31;outline-offset:1px;z-index:1}
+:is(button,select,input,summary,.scroll):focus-visible,.day:hover{outline:2px solid var(--forge-focus,#101d31);outline-offset:1px;z-index:1}
 footer{gap:16px;font-size:13px}
 .swatch{display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-right:6px;border-radius:2px;background:var(--key)}
-.swatch.upper-left{background:linear-gradient(to bottom right,var(--key) 50%,${NEUTRAL} 50%)}
-.swatch.lower-right{background:linear-gradient(to bottom right,${NEUTRAL} 50%,var(--key) 50%)}
+.swatch.upper-left{background:linear-gradient(to bottom right,var(--key) 50%,${INACTIVE} 50%)}
+.swatch.lower-right{background:linear-gradient(to bottom right,${INACTIVE} 50%,var(--key) 50%)}
 .scale{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;padding:0;list-style:none;font-size:13px}
-.scale .swatch{--key:#163f38}
-.scale [data-level="0"]{background:${NEUTRAL}}
-.scale [data-level="1"]{opacity:.35}
-.scale [data-level="2"]{opacity:.55}
-.scale [data-level="3"]{opacity:.78}
+.scale .swatch{--key:var(--_scale,${ACCENT})}
+.scale [data-level="0"]{background:${INACTIVE}}
+${legendShades}
 .totals{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;padding:0;list-style:none;font-size:14px}
-.detail{margin:18px 0 0;padding:13px 0;border-top:1px solid #dae5de;font-variant-numeric:tabular-nums}
+.detail{margin:18px 0 0;padding:13px 0;border-top:1px solid var(--forge-border,#dae5de);font-variant-numeric:tabular-nums}
 .day-picker{font-size:14px}
 .day-picker label{display:flex;gap:10px;align-items:center}
 /* Keeps its height when empty, so that nothing moves as a message appears. */
-.date-error{min-height:1.5em;margin:4px 0 0;font-size:14px;color:#8c1d18}
-input[aria-invalid=true]{border:2px solid #8c1d18}
+.date-error{min-height:1.5em;margin:4px 0 0;font-size:14px;color:var(--forge-error,#8c1d18)}
+input[aria-invalid=true]{border:2px solid var(--forge-error,#8c1d18)}
 details{margin-top:12px;font-size:14px}
 summary{cursor:pointer;padding:4px 0}
 .table-scroll{max-height:320px;overflow:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 caption{text-align:left;padding:6px 0}
-th,td{padding:4px 8px;border-bottom:1px solid #dae5de;text-align:right}
+th,td{padding:4px 8px;border-bottom:1px solid var(--forge-border,#dae5de);text-align:right}
 th:first-child,td:first-child{text-align:left}
 small{display:block;margin-top:10px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -84,6 +131,7 @@ small{display:block;margin-top:10px}
   .swatch.upper-left{background:linear-gradient(to bottom right,CanvasText 50%,Canvas 50%)}
   .swatch.lower-right{background:linear-gradient(to bottom right,Canvas 50%,CanvasText 50%)}
   .scale [data-level="0"]{background:Canvas}
+  ${forcedLegend}
   nav button[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .day:hover,.day:focus-visible{outline-color:Highlight}
 }
@@ -97,6 +145,7 @@ const TEMPLATE = `
   <ul class="totals" aria-label="Totals for each account"></ul>
   <aside hidden><label>Upper left <select class="left"></select></label><label>Lower right <select class="right"></select></label></aside>
   <div class="scroll"><div class="grid" role="group" aria-label="Contributions by day" aria-describedby="help"></div></div>
+  <p class="scroll-hint" hidden>Scroll sideways to see more weeks</p>
   <p id="help" class="visually-hidden">Use the up and down arrow keys to move by a day, left and right to move by a week, and Home or End for the first or last day.</p>
   <footer></footer>
   <ul class="scale" aria-label="Shading by number of contributions">
@@ -131,6 +180,9 @@ export class ForgeMap extends Base {
   #cells = []
   #active = 0
   #tabs = []
+  #observer = new ResizeObserver(() => this.#fit())
+  // Where the calendar was scrolled to, as last seen at the width it then had.
+  #place = { width: 0, left: 0, overflows: false, atEnd: true }
 
   constructor() {
     super()
@@ -148,6 +200,88 @@ export class ForgeMap extends Base {
       if (this.#data) this.#describe(this.#active)
     }
     this.#el("details").ontoggle = () => this.#drawTable()
+    const scroll = this.#el(".scroll")
+    scroll.onscroll = () => {
+      this.#showEdges()
+      // A scroll caused by a change of width waits for #fit() to put it right.
+      if (scroll.clientWidth === this.#place.width) this.#remember()
+    }
+  }
+
+  #remember() {
+    const scroll = this.#el(".scroll")
+    this.#place = {
+      width: scroll.clientWidth,
+      left: scroll.scrollLeft,
+      overflows: scroll.scrollWidth > scroll.clientWidth,
+      atEnd: !scroll.classList.contains("more-right"),
+    }
+  }
+
+  /** Runs when the calendar's size changes, and when the element is put into a page. */
+  #fit() {
+    const { width } = this.#place
+    const now = this.#el(".scroll").clientWidth
+    // Nothing to measure while hidden. Showing it again counts as a change of width.
+    if (!now) {
+      this.#place.width = 0
+      return
+    }
+    if (now !== width) this.#reposition()
+    this.#showEdges()
+    this.#remember()
+  }
+
+  /**
+   * A calendar that already scrolled keeps its place. One that newly does so shows
+   * the latest weeks, or the chosen day if that would be out of sight there.
+   */
+  #reposition() {
+    if (!this.#cells.length) return
+    const scroll = this.#el(".scroll")
+    const { overflows, atEnd, left } = this.#place
+    scroll.scrollLeft = overflows && !atEnd ? left : scroll.scrollWidth
+    if (!overflows) {
+      const view = scroll.getBoundingClientRect()
+      const day = this.#cells[this.#active].getBoundingClientRect()
+      if (day.left < view.left + FADE) {
+        scroll.scrollLeft -= view.left + view.width / 2 - (day.left + day.width / 2)
+      }
+    }
+    const focused = this.shadowRoot.activeElement
+    if (focused?.matches(".day:focus-visible")) this.#reveal(focused)
+  }
+
+  /** Marks the edges with more weeks beyond them, and hides month names cut by one. */
+  #showEdges() {
+    const scroll = this.#el(".scroll")
+    const view = scroll.getBoundingClientRect()
+    const grid = this.#el(".grid").getBoundingClientRect()
+    if (!view.width) return
+    // The scroller has 6px of padding on each side.
+    const left = grid.left < view.left + 5
+    const right = grid.right > view.right - 5
+    scroll.classList.toggle("more-left", left)
+    scroll.classList.toggle("more-right", right)
+    this.#el(".scroll-hint").hidden = !left && !right
+    for (const month of scroll.querySelectorAll(".month")) {
+      const { left: start } = month.getBoundingClientRect()
+      const cut =
+        (left && start < view.left + FADE / 2) ||
+        (right && start + month.scrollWidth > view.right - FADE / 2)
+      month.style.visibility = cut ? "hidden" : ""
+    }
+  }
+
+  /** Brings a day reached by keyboard or date field out from under a faded edge. */
+  #reveal(cell) {
+    const scroll = this.#el(".scroll")
+    const view = scroll.getBoundingClientRect()
+    const day = cell.getBoundingClientRect()
+    const before = view.left + FADE - day.left
+    const after = day.right - (view.right - FADE)
+    if (before > 0) scroll.scrollLeft -= before
+    else if (after > 0) scroll.scrollLeft += after
   }
 
   #el(selector) {
@@ -155,10 +289,14 @@ export class ForgeMap extends Base {
   }
 
   connectedCallback() {
+    // Moving an element resets its scrolling, so treat the width as new.
+    this.#place.width = 0
+    this.#observer.observe(this.#el(".scroll"))
     this.#scheduleSync()
   }
 
   disconnectedCallback() {
+    this.#observer.disconnect()
     // Moving an element disconnects and reconnects it at once; don't abort for that.
     queueMicrotask(() => {
       if (!this.isConnected) this.#cancel()
@@ -259,6 +397,8 @@ export class ForgeMap extends Base {
     this.#showState("ready")
     this.#draw()
     this.#el(".scroll").scrollLeft = this.#el(".grid").scrollWidth
+    this.#showEdges()
+    this.#remember()
   }
 
   /** Builds the parts that depend on which accounts exist. */
@@ -315,9 +455,14 @@ export class ForgeMap extends Base {
       span.setAttribute("aria-hidden", "true")
       return span
     }
+    const month = ({ name, week }) => {
+      const span = label(name, 2 + week, 1)
+      span.className = "month"
+      return span
+    }
     const labels = [
       ...layout.weekdays.map(({ name, weekday }) => label(name, 1, 2 + weekday)),
-      ...layout.months.map(({ name, week }) => label(name, 2 + week, 1)),
+      ...layout.months.map(month),
     ]
     this.#cells = layout.cells.map(({ date, week, weekday }, i) => {
       const cell = element("button", { type: "button", className: "day" })
@@ -326,7 +471,11 @@ export class ForgeMap extends Base {
       cell.onmouseenter = () => this.#describe(i)
       // Not every browser focuses a clicked button, so a click selects explicitly.
       cell.onclick = () => this.#select(i)
-      cell.onfocus = () => this.#select(i)
+      cell.onfocus = () => {
+        this.#select(i)
+        // Not after a click: moving the grid then would move the day from the pointer.
+        if (cell.matches(":focus-visible")) this.#reveal(cell)
+      }
       cell.onkeydown = (event) => this.#move(event, i)
       return cell
     })
@@ -413,6 +562,7 @@ export class ForgeMap extends Base {
     if (i < 0) return
     this.#select(i)
     this.#cells[i].scrollIntoView({ block: "nearest", inline: "nearest" })
+    this.#reveal(this.#cells[i])
     this.#el(".announcement").textContent = this.#detail(i)
   }
 
@@ -437,13 +587,17 @@ export class ForgeMap extends Base {
 
     this.#cells.forEach((cell, i) => {
       const { upper, lower } = dayShades(days[i].counts, colours, selected, diagonal)
+      // The colour each shade is made from, matching dayShades().
+      const used = selected.filter((j) => days[i].counts[j])
+      const several = !diagonal && used.length > 1
+      const first = diagonal ? selected[0] : (used[0] ?? selected[0])
       cell.dataset.upper = upper.level
-      cell.style.setProperty("--upper", upper.fill)
+      this.#paint(cell, "upper", upper, colours[first], several ? undefined : first)
       // The mix is only used in forced colours, where the system chooses the colour.
       cell.style.setProperty("--upper-mix", `${upper.mix}%`)
       if (lower) {
         cell.dataset.lower = lower.level
-        cell.style.setProperty("--lower", lower.fill)
+        this.#paint(cell, "lower", lower, colours[selected[1]], selected[1])
         cell.style.setProperty("--lower-mix", `${lower.mix}%`)
       } else {
         delete cell.dataset.lower
@@ -468,11 +622,33 @@ export class ForgeMap extends Base {
     this.#el("#date-hint").hidden = this.#el("input").type === "date"
     this.#drawTable()
     // What was loaded says whether this is a demonstration; a missing time does not.
+    const updated = formatTimestamp(generatedAt)
     this.#el("small").textContent = this.#loadedKey.startsWith("demo:")
       ? "Sample data · No accounts connected"
-      : generatedAt
-        ? `Updated ${new Date(generatedAt).toLocaleString("en-GB")} · Dates in UTC`
+      : updated
+        ? `Updated ${updated} · Activity dates are in UTC`
         : "Dates in UTC"
+  }
+
+  /**
+   * Sets one fill. The plain value is the hexadecimal colour. The private
+   * properties each name a custom property with no fallback, so each is invalid,
+   * and passed over, until a page sets it. CSS does the rest, including later
+   * changes. `owner` is the account, or undefined for a day that several share.
+   */
+  #paint(cell, side, { level, mix, fill }, colour, owner) {
+    const set = (name, value) => {
+      if (value) cell.style.setProperty(name, value)
+      else cell.style.removeProperty(name)
+    }
+    const several = owner === undefined
+    const source = several ? MULTIPLE : colour
+    set(`--_${side}-base`, level && mixed(source, mix, "var(--forge-intensity-base)"))
+    set(
+      `--_${side}-own`,
+      level && mixed(several ? "var(--forge-multiple)" : account(owner), mix, BASE),
+    )
+    set(`--${side}`, level ? `var(--_${side}-own,var(--_${side}-base,${fill}))` : INACTIVE)
   }
 
   #drawLegend(selected) {
@@ -488,15 +664,24 @@ export class ForgeMap extends Base {
       diagonal
         ? key(
             `${side ? "Lower right" : "Upper left"} · ${labels[i]}`,
-            colours[i],
+            accountKey(i, colours[i]),
             side ? "lower-right" : "upper-left",
           )
-        : key(labels[i], colours[i]),
+        : key(labels[i], accountKey(i, colours[i])),
     )
-    if (this.#mode === "combined" && labels.length > 1)
-      keys.push(key("Multiple accounts", MULTIPLE))
+    if (this.#mode === "combined" && labels.length > 1) keys.push(key("Multiple accounts", SEVERAL))
+    // One account alone has a scale in its own colour; other views share a neutral one.
+    const scale = this.#el(".scale")
+    if (typeof this.#mode === "number") {
+      scale.style.setProperty("--_scale", accountKey(this.#mode, colours[this.#mode]))
+    } else {
+      scale.style.removeProperty("--_scale")
+    }
     const hint = diagonal ? "Each half darkens independently" : "Darker squares mean more activity"
-    this.#el("footer").replaceChildren(...keys, element("span", { textContent: hint }))
+    this.#el("footer").replaceChildren(
+      ...keys,
+      element("span", { className: "hint", textContent: hint }),
+    )
   }
 
   /** Built only while open: active days, newest first. */

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ForgeMap with a site's own design tokens</title>
+    <link rel="icon" href="data:,">
+    <style>
+      /* The site's own tokens. These are the drmsite.com values. */
+      :root {
+        --navy: #1e2a38;
+        --gold: #c8a96a;
+        --gold-light: #e8d4a4;
+        --bg: #f8f7f4;
+        --white: #ffffff;
+        --text: #1e2a38;
+        --muted: #5f6e7d;
+        --border: #e2ddd4;
+        --font: Inter, system-ui, -apple-system, sans-serif;
+        --radius: 8px;
+      }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font) }
+      header { background: var(--navy); color: var(--white); border-bottom: 3px solid var(--gold); padding: 2rem 1rem }
+      header div, main { max-width: 1036px; margin: 0 auto }
+      h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.2; margin: 0 }
+      main { padding: 2.5rem 1rem }
+
+      /* Everything ForgeMap needs to take on the site's look. */
+      forge-map {
+        --forge-font-family: var(--font);
+        --forge-text: var(--text);
+        --forge-muted: var(--muted);
+        --forge-background: var(--white);
+        --forge-border: var(--border);
+        --forge-radius: var(--radius);
+        --forge-accent: var(--navy);
+        --forge-focus: var(--navy);
+        --forge-control-background: var(--bg);
+        --forge-control-active-background: var(--navy);
+        --forge-control-active-text: var(--white);
+        --forge-control-hover-background: var(--gold-light);
+        --forge-inactive: #f0ede6;
+        --forge-multiple: #1f7068;
+        --forge-account-0: #2b5c8a; /* navy */
+        --forge-account-1: #96701f; /* ochre */
+
+        /* The box itself is styled like any other element. */
+        border: 1px solid var(--border);
+        padding: clamp(1rem, 3vw, 1.75rem);
+      }
+    </style>
+    <script type="module" src="./forge-map.js"></script>
+  </head>
+  <body>
+    <header>
+      <div><h1>Development activity</h1></div>
+    </header>
+    <main>
+      <forge-map demo diagonal></forge-map>
+      <p>Sample data.</p>
+    </main>
+  </body>
+</html>

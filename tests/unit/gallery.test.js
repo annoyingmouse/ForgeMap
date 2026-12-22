@@ -38,7 +38,7 @@ for (const [name, accounts] of [
     await pictures(out, "index.html")
     const calendar = accounts > 1 ? "diagonal" : "individual"
     const cards = CARD_TYPES.filter((type) => accounts > 1 || type !== "overlap")
-    for (const theme of ["radical", "forgemap", "dark"]) {
+    for (const theme of ["radical", "forgemap", "dark", "drmsite"]) {
       const page = `local-${theme}.html`
       assert.deepEqual(
         await pictures(out, page),

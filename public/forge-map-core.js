@@ -27,6 +27,22 @@ export const isDate = (s) =>
 
 export const formatDate = (date, options) =>
   new Date(date).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" })
+/**
+ * When the data was collected, always in UTC: "22 December 2026 at 11:04 UTC".
+ * Takes an ISO 8601 date and time, reading one with no zone as UTC. Anything else
+ * gives an empty string, because its meaning would depend on where it was read.
+ */
+export function formatTimestamp(value) {
+  const parts = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d(?:\.\d+)?)?)(Z|[+-]\d\d:?\d\d)?$/i.exec(
+    value,
+  )
+  if (!parts) return ""
+  const [, day, time, zone = "Z"] = parts
+  const instant = new Date(`${day}T${time}${zone}`)
+  if (Number.isNaN(instant.getTime())) return ""
+  const date = formatDate(instant, { day: "numeric", month: "long", year: "numeric" })
+  return `${date} at ${instant.toISOString().slice(11, 16)} UTC`
+}
 export const formatNumber = (n) => n.toLocaleString("en-GB")
 export const plural = (n, word) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`
 

@@ -31,11 +31,12 @@ test("writes one widget, named for what it shows", async (t) => {
 test("--all draws every type and theme", async (t) => {
   const { out, args } = await project(t)
   const written = await render(args("--all"))
-  // Combined, two individuals, diagonal and seven cards, in seven themes.
-  assert.equal(written.length, 77)
-  assert.equal((await names(out)).length, 77)
+  // Combined, two individuals, diagonal and seven cards, in eight themes.
+  assert.equal(written.length, 88)
+  assert.equal((await names(out)).length, 88)
   const radical = await render(args("--all", "--theme", "radical"))
   assert.equal(radical.length, 11)
+  assert.equal((await render(args("--all", "--theme", "drmsite"))).length, 11)
 })
 
 test("passes options through to the renderer", async (t) => {
@@ -269,7 +270,7 @@ test("--all leaves out pair widgets for one account, and never draws every pair"
 
 test("legend switches still work with --all, and are refused for a single card", async (t) => {
   const { args } = await project(t)
-  assert.equal((await render(args("--all", "--no-legend", "--no-totals"))).length, 77)
+  assert.equal((await render(args("--all", "--no-legend", "--no-totals"))).length, 88)
   await assert.rejects(render(args("--type", "stats", "--no-legend")), /showLegend is only for/)
   await assert.rejects(render(args("--all", "--accounts", "0")), /cannot be combined/)
 })
@@ -297,4 +298,13 @@ test("keeps previous widgets when the counts are too large to add up", async (t)
   await writeFile(input, JSON.stringify(data))
   await assert.rejects(render(args("--all")), /not valid/)
   assert.deepEqual(await snapshot(out), before)
+})
+
+test("passes text, heading and muted colours to the renderer", async (t) => {
+  const { out, args } = await project(t)
+  const colours = ["--text", "#010101", "--heading", "#020202", "--muted", "#030303"]
+  await render(args("--theme", "drmsite", ...colours))
+  const svg = await readFile(join(out, "combined-drmsite.svg"), "utf8")
+  for (const colour of ["#010101", "#020202", "#030303"]) assert.ok(svg.includes(colour))
+  await assert.rejects(render(args("--muted", "grey")), /muted must be/)
 })

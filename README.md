@@ -1,4 +1,4 @@
-# ForgeMap 0.5.0
+# ForgeMap 0.5.1
 
 [![Tests](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml)
 [![Collect activity](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml)
@@ -81,7 +81,7 @@ Copy `public/forge-map.js`, `public/forge-map-core.js` and your `activity.json` 
 
 All four can be changed while the page is open. Only `src`, `demo` and `extra` load anything.
 
-Set `--ink` to change the text colour. The component assumes a light background. Its current state is in `data-state`: `loading`, `ready`, `empty`, `unavailable` or `invalid`.
+Style it with CSS custom properties such as `--forge-text`, `--forge-accent` and `--forge-account-0`; [docs/theming.md](docs/theming.md) lists them all, and `/themed.html` shows an example. The defaults assume a light background. Its current state is in `data-state`: `loading`, `ready`, `empty`, `unavailable` or `invalid`.
 
 The features it uses call for at least Chrome 125, Firefox 124 or Safari 17.4. Those minimum versions come from the features' published support and have not been tested; the tests run in the Chromium, Firefox and WebKit builds supplied by Playwright. If your site sets a Content Security Policy, `style-src` must allow the component's inline `<style>`. If the JSON is on another origin, that server must allow it with CORS.
 
@@ -152,7 +152,7 @@ Seven further types summarise the same data: `stats`, `streak`, `comparison`, `d
 
 ### Themes
 
-`forgemap` (default), `light`, `dark`, `radical`, `dracula`, `nord` and `gruvbox`. The `radical` background, heading, text and border colours follow the theme of that name in github-readme-stats, so the two can sit side by side.
+`forgemap` (default), `light`, `dark`, `radical`, `dracula`, `nord`, `gruvbox` and `drmsite` (see [docs/theming.md](docs/theming.md)). The `radical` background, heading, text and border colours follow the theme of that name in github-readme-stats, so the two can sit side by side.
 
 ![Individual widget, dark theme](docs/widgets/individual-0-dark.svg)
 
@@ -173,6 +173,7 @@ Seven further types summarise the same data: `stats`, `streak`, `comparison`, `d
 | `--no-legend` | `showLegend: false` | Hide the colour keys and intensity scale (calendars) |
 | `--no-totals` | `showTotals: false` | Hide the account totals (calendars) |
 | `--background`, `--border` | `background`, `border` | Six-digit hexadecimal colours |
+| `--text`, `--heading`, `--muted` | `text`, `heading`, `muted` | Six-digit hexadecimal text colours |
 | `--colour "GitHub=#ff8800"` | `accountColours: { GitHub: "#ff8800" }` | Colour for one account; repeatable |
 | `--radius` | `radius` | Corner radius, 0 to 24 |
 
@@ -186,7 +187,7 @@ The first of these that applies:
 2. The account's `colour` in `forgemap.config.json`, even if it matches a default.
 3. The theme's palette, which repeats if there are more accounts than colours.
 
-The web component has no themes. It uses the configured colour, or else ForgeMap's built-in palette.
+The web component has no named themes. It uses `--forge-account-N` if your CSS sets it, then the configured colour, then ForgeMap's built-in palette.
 
 `activity.json` records which colours you configured, in `colourSources`. Run `npm run collect` again after changing a colour. Data collected before 0.4.0 has no such record, so there a colour matching the built-in default for its position (`#128345` first, `#285ed2` second, then `#9842ba`, `#c15710`, `#a12855`) is treated as a default. A colour chosen for a light background may be hard to see on a dark one.
 

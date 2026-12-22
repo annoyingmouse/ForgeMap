@@ -5,6 +5,8 @@ import { CARD_TYPES } from "../renderers/options.js"
 
 export const EXAMPLES = [
   ["diagonal", "radical"],
+  ["diagonal", "drmsite"],
+  ["stats", "drmsite"],
   ["combined", "forgemap"],
   ["combined", "light"],
   ["individual", "dark", "--account", "0"],

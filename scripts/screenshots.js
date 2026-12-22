@@ -21,5 +21,17 @@ async function shoot(name, { width = 1100, combined = false } = {}) {
 await shoot("diagonal")
 await shoot("combined", { combined: true })
 await shoot("mobile", { width: 375 })
+// The whole themed page, on a desktop and a phone.
+for (const [name, width] of [
+  ["themed-desktop", 1100],
+  ["themed-mobile", 375],
+]) {
+  const page = await browser.newPage({ viewport: { width, height: 600 }, deviceScaleFactor: 2 })
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"))
+  await page.goto(`${url}/themed.html`)
+  await page.locator('forge-map[data-state="ready"]').waitFor()
+  await page.screenshot({ path: output(name), fullPage: true })
+  await page.close()
+}
 await browser.close()
 server.close()

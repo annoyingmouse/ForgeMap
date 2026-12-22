@@ -4,7 +4,7 @@ import { escapeXml, FONT, tag } from "./svg.js"
 /**
  * @param {{width: number, height: number, id: string, description: string,
  *   resolved: {title: string, radius: number, background: string, border: string,
- *   showBorder: boolean}, definitions?: string, content: string}} parts
+ *   showBorder: boolean, theme: {rule?: string}}, definitions?: string, content: string}} parts
  *   `definitions` and `content` must already be safe markup.
  */
 export function svgDocument({
@@ -42,6 +42,10 @@ export function svgDocument({
       tag("desc", { id: `${id}-desc` }, escapeXml(description)),
       definitions,
       frame,
+      // A theme's decorative bar, in the empty margin above the heading.
+      resolved.theme.rule
+        ? tag("rect", { x: 20, y: 8, width: 40, height: 3, rx: 1.5, fill: resolved.theme.rule })
+        : "",
       content,
     ].join(""),
   )}\n`

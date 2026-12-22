@@ -43,6 +43,7 @@ export const HELP = `Usage: npm run render -- [options]
   --no-title --no-border
   --no-legend --no-totals      calendar widgets only
   --background <#rrggbb>  --border <#rrggbb>
+  --text <#rrggbb>  --heading <#rrggbb>  --muted <#rrggbb>
   --colour <account=#rrggbb>   repeatable
   --radius <0-24>         corner radius
   --input <file>          default: public/activity.json
@@ -62,6 +63,9 @@ const VALUES = [
   "title",
   "background",
   "border",
+  "text",
+  "heading",
+  "muted",
   "radius",
 ]
 
@@ -77,7 +81,8 @@ function parse(args) {
 /** Turns command-line text into renderer options. */
 function widgetOptions(values) {
   const options = {}
-  for (const name of ["type", "theme", "account", "title", "background", "border"]) {
+  const plain = ["type", "theme", "account", "title", "background", "border"]
+  for (const name of [...plain, "text", "heading", "muted"]) {
     if (values[name] !== undefined) options[name] = values[name]
   }
   for (const name of ["pair", "accounts"]) {

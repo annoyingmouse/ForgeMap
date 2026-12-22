@@ -249,8 +249,9 @@ for (const [name, attributes, extra] of [
     }
     const component = await map.locator(".day").evaluateAll((cells) =>
       cells.map((c) => {
-        const upper = c.style.getPropertyValue("--upper")
-        return c.dataset.lower === undefined ? upper : [upper, c.style.getPropertyValue("--lower")]
+        const value = (name) => getComputedStyle(c).getPropertyValue(name).trim()
+        const upper = value("--upper")
+        return c.dataset.lower === undefined ? upper : [upper, value("--lower")]
       }),
     )
     const svg = renderWidget(three, extra)

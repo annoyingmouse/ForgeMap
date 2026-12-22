@@ -41,6 +41,10 @@ Outstanding:
 - [ ] Per-account figures in weekday and monthly cards are conveyed visually by colour alone.
 - [ ] Account colours repeat from the sixth account.
 
+## Possible later: sticky weekday labels
+
+On a narrow screen the weekday names scroll out of view. Keeping them in place needs a background behind them that works on any page. Not planned for any release.
+
 ## Possible later: statistical card refinements
 
 Not planned for any release. The current designs are accepted.
@@ -49,6 +53,10 @@ Not planned for any release. The current designs are accepted.
 - A full-width landscape overlap card.
 - Telling account segments apart by more than colour.
 - Better presentation for more than five accounts.
+
+## 0.5.1: component theming (accepted)
+
+CSS custom properties for the web component, the `drmsite` widget theme, colour overrides for widget text, and the update time in UTC. See [docs/theming.md](docs/theming.md).
 
 ## 0.6.0: optional hosted API
 
