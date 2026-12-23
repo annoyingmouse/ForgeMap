@@ -18,6 +18,7 @@ const heatmap = JSON.stringify([
 ])
 const working = async (url) => new Response(url.includes("github") ? githubPage : heatmap)
 const quiet = { warn() {} }
+const noWait = async () => {}
 
 async function project(t, config = { github: "one", codeberg: "two" }) {
   const folder = await mkdtemp(join(tmpdir(), "forgemap-"))
@@ -26,7 +27,7 @@ async function project(t, config = { github: "one", codeberg: "two" }) {
   const outputPath = join(folder, "activity.json")
   await writeFile(configPath, JSON.stringify(config))
   await writeFile(outputPath, "previous")
-  return { folder, configPath, outputPath, now, log: quiet }
+  return { folder, configPath, outputPath, now, log: quiet, sleep: noWait }
 }
 
 test("writes combined data, requesting each account anonymously", async (t) => {
@@ -105,7 +106,7 @@ test("warns when an account shows no activity", async (t) => {
     fetch: async () => new Response("[]"),
     log: { warn: (message) => warnings.push(message) },
   })
-  assert.match(warnings[0], /Codeberg: no public activity/)
+  assert.match(warnings.at(-1), /Codeberg: no public activity/)
 })
 
 /** Collects once successfully, then checks a failing run leaves those bytes alone. */

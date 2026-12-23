@@ -35,6 +35,7 @@ If you change how widgets look, regenerate the examples in `docs/widgets/`; a te
 
 2. Return one entry per UTC date, adding up anything finer. Days you leave out count as zero.
 3. Throw for anything you do not recognise. A failed or changed response must never become zero activity. If the forge publishes every day, check that none of `dates` is missing.
+   Network failures and temporary HTTP errors are retried for you. If the calendar is sparse, so that an empty one is valid but could also be a passing fault, add `confirmEmpty: true` to the default export.
 4. Register it in `providers` at the top of `collect.js`. To support the short configuration form, give it a label in `SHORTHAND_LABELS` in `config.js`.
 5. Add an invented fixture to `tests/fixtures/` and tests to `tests/unit/providers.test.js`. Never commit real profile data.
 6. Document what the forge counts and its limitations in the README.

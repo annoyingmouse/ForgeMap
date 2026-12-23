@@ -27,6 +27,8 @@ export function parse(entries) {
 
 export default {
   // The calendar is sparse: a day with no entry had no visible activity.
+  // An empty list is valid, but could also be a passing fault, so it is asked twice.
+  confirmEmpty: true,
   async fetchDays(username, { request }) {
     const response = await request(`https://codeberg.org/api/v1/users/${username}/heatmap`)
     return parse(await response.json())
