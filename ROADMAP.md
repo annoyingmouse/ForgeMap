@@ -1,6 +1,6 @@
 # Roadmap
 
-This records intended direction, not a promise. Versions from 0.6.0 onwards are not implemented.
+This records intended direction, not a promise. Versions from 0.7.0 onwards are not implemented.
 
 ## Outstanding from 0.3.0
 
@@ -18,7 +18,7 @@ Needed before the public release, and sooner where noted.
 - [ ] **Safari and screen readers.** The widgets have not been checked in Safari or with a screen reader.
 - [ ] **Small screens.** Labels are under 5px high when a widget is shown 360px wide. See the compact layout below.
 - [ ] **Widget replacement on macOS.** Failure recovery has been tested on Windows. For 0.4.0, an independent reviewer also ran all 246 unit tests on Linux successfully, including rollback after simulated failures at replacements 1, 2, 4 and 7. It has not been tested on macOS, and full-disk, locked-file and interrupted-process recovery have not been verified on Linux.
-- [ ] **Scheduled rendering.** The collection workflow does not render widgets.
+- [x] **Scheduled rendering.** Since 0.6.0 the workflow draws and publishes the statistical cards. It does not draw the calendar widgets.
 - [ ] **Timestamp format.** `generatedAt` must be text that JavaScript can parse as a date; ISO 8601 is not enforced.
 
 **Throughout:** the static version stays independently usable, without Vercel, authentication, a database or a hosted API.
@@ -58,7 +58,16 @@ Not planned for any release. The current designs are accepted.
 
 CSS custom properties for the web component, the `drmsite` widget theme, colour overrides for widget text, and the update time in UTC. See [docs/theming.md](docs/theming.md).
 
-## 0.6.0: optional hosted API
+## 0.6.0: GitHub Pages publishing
+
+`activity.json` and the statistical cards, published four times a day, with retries for temporary provider failures. See [docs/publishing.md](docs/publishing.md).
+
+Outstanding:
+
+- [ ] Confirm a publication, then a scheduled one, on GitHub.
+- [ ] Confirm that other sites can read the published files.
+
+## 0.7.0: optional hosted API
 
 A widget API on Vercel, with:
 

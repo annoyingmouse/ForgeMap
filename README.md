@@ -1,7 +1,7 @@
-# ForgeMap 0.5.1
+# ForgeMap 0.6.0
 
 [![Tests](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/test.yml)
-[![Collect activity](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml)
+[![Publish activity](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml/badge.svg)](https://github.com/annoyingmouse/ForgeMap/actions/workflows/collect.yml)
 
 One contribution calendar for your work on several Git forges. ForgeMap collects public activity from GitHub and Codeberg into a JSON file, which is shown in two ways: a native web component for websites, and standalone SVG widgets for READMEs and other Markdown.
 
@@ -199,7 +199,7 @@ A batch is not atomic. If the process is killed or the machine stops part way, y
 
 ### Put a widget in a README
 
-Generate the file, then commit it yourself to the repository that holds the README, for example your profile repository. ForgeMap does not publish anything.
+Link to a card published by [the Pages workflow](docs/publishing.md), which stays up to date. Or generate the file and commit it yourself to the repository that holds the README, for example your profile repository.
 
 ```markdown
 ![My contributions on GitHub and Codeberg over the past year](widgets/diagonal-radical.svg)
@@ -222,7 +222,7 @@ On a website, copy the file and use an ordinary image. Any static host will do:
 
 Write alternative text that says what matters. Each SVG has its own title and summary, but an image in Markdown or HTML is normally announced by its `alt` text only, and hosting sites may not expose anything inside the file.
 
-A widget is a snapshot: render and copy it again to update it.
+A widget is a snapshot: render and copy it again to update it, or use the published address.
 
 ### From code
 
@@ -263,9 +263,9 @@ const svg = renderWidget(activity, { type: "diagonal", theme: "radical" })
 schtasks /Create /TN ForgeMap /SC DAILY /ST 04:17 /TR "'C:\Program Files\nodejs\node.exe' C:\path\to\forgemap\collect.js"
 ```
 
-**GitHub Actions** (optional): `.github/workflows/collect.yml` runs daily at about 04:17 UTC, or by hand, and keeps `activity.json` as a downloadable artefact. It does not commit or deploy anything. GitHub may delay scheduled runs, and pauses them in public repositories with no recent activity.
+**GitHub Actions** (optional): `.github/workflows/collect.yml` runs four times a day, or by hand, and publishes `activity.json` and the statistical cards to GitHub Pages. It commits nothing and needs no token. See [docs/publishing.md](docs/publishing.md) for setting it up, including in a fork, and for GitHub's inactivity rule.
 
-A failed run exits with an error and leaves the previous file as it was.
+Temporary failures are tried up to three times (see [the retry policy](docs/publishing.md#retries)). A failed run exits with an error and leaves the previous file as it was.
 
 ## What the numbers mean
 
@@ -283,7 +283,7 @@ A failed run exits with an error and leaves the previous file as it was.
 
 ## Privacy
 
-`activity.json` and any widget are public once you publish them. A widget shows labels, daily shading, totals and the dates covered. It holds your labels, colours, daily counts and the collection time: no usernames (unless a default label includes one), repository names or commit details. Daily counts can still show when you tend to work. Collection is anonymous, but the forges see the address it comes from. Visitors to your page contact only your site.
+`activity.json` and any widget are public once you publish them. The Pages workflow publishes both. A widget shows labels, daily shading, totals and the dates covered. It holds your labels, colours, daily counts and the collection time: no usernames (unless a default label includes one), repository names or commit details. Daily counts can still show when you tend to work. Collection is anonymous, but the forges see the address it comes from. Visitors to your page contact only your site, unless it loads the files from GitHub Pages.
 
 ## Troubleshooting
 

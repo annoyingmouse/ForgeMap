@@ -1,28 +1,56 @@
-# Optional. Collects activity.json and keeps it as a downloadable artefact.
-# Nothing is committed, pushed or deployed.
-name: Collect activity
+# Collects activity, draws the statistical cards and publishes them to GitHub Pages.
+# Nothing is committed or pushed, and no token or key needs to be set up. A run that
+# fails publishes nothing, so the previous files stay. See docs/publishing.md.
+name: Publish activity
 
 on:
   schedule:
-    - cron: "17 4 * * *" # 04:17 UTC
+    - cron: "17 5,11,17,23 * * *" # 05:17, 11:17, 17:17 and 23:17 UTC
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+# One publication at a time. A run in progress is left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  collect:
+  build:
+    # Only the default branch is ever published.
+    if: github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # The unit tests and the collector need no dependencies.
+          cache: npm
+      - run: npm ci
       - run: npm test
-      - run: npm run collect
-      - uses: actions/upload-artifact@v7
+      # The card and calendar rendering tests, in one browser.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --project=chromium
+      - run: npm run pages
+      - uses: actions/upload-pages-artifact@v5
         with:
-          name: activity
-          path: public/activity.json
-          if-no-files-found: error
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -18,6 +18,7 @@ npx playwright test -g "swaps"  # one browser test
 npm run lint                    # Biome; npm run format fixes
 npm start                       # serve public/ on 127.0.0.1:8080, or the next free port
 npm run collect                 # fetch live data into public/activity.json
+npm run pages                   # build what GitHub Pages publishes, into _site/
 npm run screenshots             # regenerate docs/screenshots/
 npm run render                  # SVG widgets into public/widgets/ (--help for options)
 npm run gallery                 # review page in gallery/
@@ -36,10 +37,13 @@ The collector shares only `activity.json` with the two views: the web component 
 - `renderers/calendar.js` exports `renderWidget` for every type and draws calendars; `cards.js` lays out statistical cards from figures calculated in `statistics.js`, whose definitions are in `docs/statistics.md`.
 - `renderers/` draws SVG widgets. It must stay pure and free of `node:` imports, because a server function will call `renderWidget` unchanged. `render.js` does the files and arguments.
 
+`retry.js` holds the retry policy; `collect.js` applies it to each account, and a provider only says `confirmEmpty` if an empty calendar should be asked for again.
+
 Anything unrecognised throws, and the previous `activity.json` survives. Never turn a failed or malformed response into zeros.
 
 ## Constraints that aren't obvious
 
+- `scripts/pages.js` builds the published folder for `.github/workflows/collect.yml`. Keep it free of anyone's domain or account: those belong in `forgemap.config.json` or the repository settings. See docs/publishing.md.
 - Themed day colours rely on private properties that stay invalid until a page sets `--forge-*`, so defaults remain exact hex. Don't give those references a fallback (`--forge-account-N` included); see docs/theming.md.
 - Existing themes must render byte-identically: add no key to resolved options unless it was asked for.
 - Sites copy `forge-map.js` and `forge-map-core.js` on their own, so neither may import anything else.

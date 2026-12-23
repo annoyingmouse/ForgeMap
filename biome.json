@@ -8,6 +8,7 @@
       "!**/package-lock.json",
       "!**/test-results",
       "!gallery",
+      "!_site",
       "!public/widgets",
       "!**/playwright-report",
       "!.idea"

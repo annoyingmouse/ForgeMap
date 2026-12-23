@@ -1,6 +1,8 @@
 # Generated data
 public/activity.json*
-# Rendered widgets and the review gallery
+# Rendered widgets, the published folder and the review gallery
+_site/
+_site.*.tmp/
 public/widgets/
 gallery/
 # Credentials (ForgeMap needs none)
