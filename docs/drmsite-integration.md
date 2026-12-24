@@ -1,39 +1,29 @@
-# Updating drmsite.com to ForgeMap 0.5.1
+# Case study: ForgeMap on drmsite.com
 
-These changes belong in the DRMSITE repository. None has been made there.
+How a static website with no build step shows data published by ForgeMap. The site loads `activity.json` and the cards from GitHub Pages, hosts the component itself and keeps a copy of the data for when the published files can't be loaded. Adapt the addresses and colours to your own site.
 
-## 1. Copy the component into a versioned directory
+## What comes from where
 
-Put both modules in a directory named for the release:
+| File | Served by |
+| --- | --- |
+| `forge-map.js`, `forge-map-core.js` | The website |
+| `activity.json`, `widgets/*.svg` | GitHub Pages (see [publishing](publishing.md)) |
+| A copy of the data and cards | The website, used only as a fallback |
 
-```text
-assets/forgemap/0.5.1/forge-map.js
-assets/forgemap/0.5.1/forge-map-core.js
-assets/forgemap/activity.json          (unchanged address)
-assets/forgemap/widgets/*.svg          (unchanged address)
-```
+## The component
 
-In `index.html` and `pages/forgemap.html`, change the script to:
+Put both modules in a directory named for the release, and never overwrite a released directory. `forge-map.js` imports the core by a relative address, so a page always gets the two from the same release, whatever a visitor has cached.
 
 ```html
 <script type="module" src="/assets/forgemap/0.5.1/forge-map.js"></script>
+<forge-map diagonal src="https://forgemap.drmsite.com/activity.json">
+  <p>The interactive calendar needs JavaScript and a current browser.</p>
+</forge-map>
 ```
 
-The `forge-map` elements keep `src="/assets/forgemap/activity.json"`. `forge-map.js` imports the core by a relative address, so a page always gets the two from the same release, whatever a visitor has cached. Never overwrite a released directory: a changed file needs a new directory name. Keep the previous one for a while, for pages that are still cached, and remove the two old files from `assets/forgemap/` once nothing refers to them.
+## Colours
 
-`assets/forgemap/.htaccess` lets browsers keep files for one hour, including those in subdirectories, so the data stays fresh. The module directory could be cached for much longer with its own `.htaccess`, but that has not been tried.
-
-`FORGEMAP-REFRESH.md` and `CLAUDE.md` in DRMSITE should name the new location.
-
-## 2. `styles/brochure.css`
-
-Replace this line:
-
-```css
-forge-map { display: block; --ink: var(--navy); font: 15px/1.5 var(--font); }
-```
-
-with:
+The calendar takes the site's colours from `--forge-*` properties (see [theming](theming.md)):
 
 ```css
 forge-map {
@@ -57,32 +47,35 @@ forge-map {
 }
 ```
 
-`--forge-background` is left out because `.calendar-panel` already supplies the white box.
+The cards are pictures, so the page's CSS can't restyle them. Their theme is chosen when they are published, in `forgemap.config.json`:
 
-Stylesheets are cached for a year, so change `brochure.css?v=3` to `?v=4` in `index.html` and in every file in `pages/` that links it.
-
-## 3. Account colours
-
-The last two properties above give GitHub the navy and Codeberg the ochre of the `drmsite` widgets. They change only this website: `activity.json` and `forgemap.config.json` stay as they are, so the same collection still draws `radical` widgets for GitHub.
-
-## 4. Widgets
-
-In `FORGEMAP-REFRESH.md`, replace the render command inside the loop with:
-
-```bash
-  node ../ForgeMap/render.js --type "$t" --theme drmsite \
-    --input "$(pwd -W)/assets/forgemap/activity.json" \
-    --output "$(pwd -W)/assets/forgemap/widgets/$t.svg"
+```json
+"cards": { "theme": "drmsite", "border": "#e2ddd4", "radius": 8 }
 ```
 
-`--border` and `--radius` are no longer needed. Run the loop once to redraw the seven cards.
+`activity.json` doesn't depend on the theme. The `drmsite` theme colours only accounts that have no colour of their own; a `colour` configured for an account still takes precedence.
 
-## 5. Check
+The publication holds one set of cards. The same `activity.json` can be drawn again in another theme with `node render.js --type stats --theme radical --input activity.json --output stats-radical.svg`, for example for a GitHub profile README. Publishing a second set alongside the first would need a change to `scripts/pages.js`, which currently builds and checks exactly one.
 
-These changes were tried on 0.5.1 by applying them in memory to the site's files as they stood on 22 December 2026: `index.html` at 1200px and the ForgeMap page at 390px loaded without script errors or sideways scrolling, in Chromium only. After applying them for real, look at:
+## Falling back to a local copy
 
-- `index.html` and `/forgemap/`, on a wide and a narrow screen.
-- Tab to the view buttons, a day and the date field: each should show a navy outline.
-- The line under the calendar should give the update time in UTC.
+If the calendar's data or any card can't be loaded, a small script on the site points the calendar, every picture and every link at the local copy, so the page never mixes two collections. The component reports a failure through `data-state="unavailable"` or `"invalid"`, and a picture through its `error` event, which may have fired before the script ran.
 
-The existing Content Security Policy needs no change.
+Text read from a card, such as its `<desc>` shown beneath it, must be read again when the picture's address changes.
+
+The copy is refreshed by hand. The calendar shows when its data was collected, so an older copy says that it is older.
+
+## Content Security Policy
+
+List only the published paths. No script is loaded from them.
+
+```text
+connect-src … https://forgemap.drmsite.com/activity.json https://forgemap.drmsite.com/widgets/;
+img-src … https://forgemap.drmsite.com/widgets/;
+```
+
+The component also needs `style-src` to allow its inline styles.
+
+## Checking
+
+Test with real separate origins, so that the browser enforces CORS and the policy itself. Cover the published files being missing, cut off, refused by CORS or blocked by the policy, a single card failing, and both copies failing. Then check the live site on wide and narrow screens, with a keyboard, and with the browser console open.
