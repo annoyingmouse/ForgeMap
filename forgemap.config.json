@@ -3,5 +3,5 @@
     { "type": "github", "username": "annoyingmouse", "label": "GitHub" },
     { "type": "codeberg", "username": "annoyingmouse", "label": "Codeberg" }
   ],
-  "cards": { "border": "#e2ddd4", "radius": 8 }
+  "cards": { "theme": "drmsite", "border": "#e2ddd4", "radius": 8 }
 }
